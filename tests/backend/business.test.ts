@@ -91,6 +91,18 @@ Deno.test('upgradeToBusiness: own account, needs a registered name, one way', as
   assertEquals((await call(upgradeToBusiness, { legal_business_name: 'Buyer Co' })).status, 409);
 });
 
+Deno.test('upgradeToBusiness: free accounts cannot switch to business', async () => {
+  seed({ subscription_tier: 'none' });
+  state.user = ME;
+  const res = await call(upgradeToBusiness, {
+    legal_business_name: 'Free Co', business_type: 'private_limited', year_founded: 2000,
+    team_size: '1-10', website: 'freeco.example', contact_role: 'CEO', registration_number: 'PV 2',
+  });
+  assertEquals(res.status, 403);
+  assertEquals(res.body.error, 'Upgrade to a paid plan before switching to a business account.');
+  assertEquals(trader().trader_kind, undefined, 'account should remain individual');
+});
+
 Deno.test('businessFields: cleans input and rejects bad years and websites', () => {
   const ok = businessFields({ legal_business_name: 'Co', year_founded: 3000, team_size: 'lots', business_type: 'cartel' });
   assertEquals([ok.fields!.year_founded, ok.fields!.team_size, ok.fields!.business_type], [null, '', '']);

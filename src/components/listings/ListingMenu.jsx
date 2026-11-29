@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bookmark, CircleDot, Gem, MoreHorizontal, Pencil, Share2, Trash2, User } from "lucide-react";
+import { Bookmark, CircleDot, MoreHorizontal, Pencil, Share2, Trash2, User } from "lucide-react";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -8,8 +8,8 @@ import { useToast } from "@/components/ui/use-toast";
 import useSavedListings from "@/hooks/useSavedListings";
 import { shareListing } from "@/lib/shareListing";
 import { updateRecord } from "@/lib/offlineSync";
-import { listingPath } from "@/lib/seo";
 import { cap } from "@/lib/gems";
+import { haptic } from "@/lib/despia";
 import DeleteListingDialog from "./DeleteListingDialog";
 
 const STATUSES = ["available", "reserved", "sold"];
@@ -25,6 +25,11 @@ export default function ListingMenu({ listing, isOwner }) {
   const share = async () => {
     const result = await shareListing(listing);
     if (result === "copied") toast({ title: "Link copied" });
+  };
+
+  const handleSave = () => {
+    haptic("light");
+    toggle(listing);
   };
 
   const setStatus = async (status) => {
@@ -45,16 +50,13 @@ export default function ListingMenu({ listing, isOwner }) {
           <MoreHorizontal className="h-5 w-5" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56 rounded-xl border-border bg-popover/90 p-1.5 shadow-lg backdrop-blur-xl backdrop-saturate-150">
-          <DropdownMenuItem className={item} onSelect={() => navigate(listingPath(listing))}>
-            <Gem className="h-4 w-4" /> View gemstone details
-          </DropdownMenuItem>
           {!isOwner && (
             <DropdownMenuItem className={item} onSelect={() => navigate(`/trader/${listing.trader_id}`)}>
               <User className="h-4 w-4" /> View trader profile
             </DropdownMenuItem>
           )}
-          <DropdownMenuItem className={item} onSelect={() => toggle(listing)}>
-            <Bookmark className={`h-4 w-4 ${saved ? "fill-primary text-primary" : ""}`} /> {saved ? "Remove from saved" : "Save gemstone"}
+          <DropdownMenuItem className={item} onSelect={handleSave}>
+            <Bookmark className={`h-4 w-4 ${saved ? "fill-primary text-primary" : ""}`} /> {saved ? "Saved" : "Save gemstone"}
           </DropdownMenuItem>
           <DropdownMenuItem className={item} onSelect={share}>
             <Share2 className="h-4 w-4" /> Share listing

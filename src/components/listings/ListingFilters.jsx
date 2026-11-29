@@ -33,7 +33,7 @@ export default function ListingFilters({ filters, setFilters, countries }) {
   return (
     <>
       {/* Gem type chips and Filters button */}
-      <div className="flex gap-1.5 overflow-x-auto -mx-3.5 px-3.5 pb-1 scrollbar-none fade-x">
+      <div className="flex gap-1.5 overflow-x-auto -mx-3.5 px-3.5 pb-1 scrollbar-none fade-x" data-no-pull-to-refresh>
         <button
           type="button"
           aria-pressed={!primaryCount}

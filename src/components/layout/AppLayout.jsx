@@ -27,7 +27,7 @@ export default function AppLayout() {
   useSwipeBack(scrollRef);
   const { toast } = useToast();
 
-  // Hide bottom nav during onboarding, login, register, and welcome screens
+  // Hide bottom nav during onboarding, login, register, welcome screens, and individual chat conversations
   const hideNav = [
     "/onboarding",
     "/login",
@@ -37,7 +37,7 @@ export default function AppLayout() {
     "/welcome",
     "/join",
     "/oauth/consent",
-  ].some((path) => pathname.startsWith(path));
+  ].some((path) => pathname.startsWith(path)) || (pathname.startsWith("/messages/") && pathname !== "/messages");
 
   // Pull down at the top of any page to refetch everything on screen.
   const refreshApp = useCallback(async () => {

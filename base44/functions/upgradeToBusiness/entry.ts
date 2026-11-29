@@ -19,6 +19,10 @@ export default async function (req: Request): Promise<Response> {
       return Response.json({ error: 'Switch to a trader account first.' }, { status: 409 });
     }
     if (trader.trader_kind === 'business') return Response.json({ state: 'already_business' });
+    // Free accounts cannot switch to business - must have an active paid plan
+    if (!trader.subscription_tier || trader.subscription_tier === 'none') {
+      return Response.json({ error: 'Upgrade to a paid plan before switching to a business account.' }, { status: 403 });
+    }
 
     const { fields, error } = businessFields(await req.json().catch(() => ({})));
     if (error) return Response.json({ error }, { status: 400 });

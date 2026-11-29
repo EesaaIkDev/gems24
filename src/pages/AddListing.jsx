@@ -93,8 +93,12 @@ export default function AddListing() {
         showLogin={false}
       />
     );
+  
+  // Wait for activeCount to load before showing any UI to prevent photo picker flash
+  if (activeCount === null) return <Spinner />;
+  
   const limit = effectiveLimit(trader);
-  if (activeCount !== null && activeCount >= limit)
+  if (activeCount >= limit)
     return <LimitChoice trader={trader} active={activeCount} limit={limit} />;
 
   if (step === 0)

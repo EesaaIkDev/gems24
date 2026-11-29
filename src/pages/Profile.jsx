@@ -76,11 +76,12 @@ export default function Profile() {
               <div className="flex items-center gap-1.5">
                 <h1 className="text-xl font-bold truncate">{trader.full_name}</h1>
                 <VerifiedBadge verified={isVerified(trader)} />
+                <span className="text-xs text-muted-foreground">({cap(trader.account_type)})</span>
               </div>
               <p className="text-sm text-muted-foreground truncate">
                 {business
                   ? `${trader.contact_role ? `${trader.contact_role} · ` : ""}${trader.business_name || trader.legal_business_name}`
-                  : trader.business_name || cap(trader.account_type)}
+                  : trader.business_name || ""}
               </p>
               {business && <BusinessTag className="mt-1" />}
               {isTrader && (

@@ -27,6 +27,11 @@ export default function BecomeBusiness({ trader, onUpgraded }) {
   const [error, setError] = useState("");
   useErrorHaptic(error);
 
+  // Prevent free accounts from switching to business
+  if (!trader.subscription_tier || trader.subscription_tier === "none") {
+    return null;
+  }
+
   const set = (k, v) => {
     setError("");
     setForm((f) => ({ ...f, [k]: v }));

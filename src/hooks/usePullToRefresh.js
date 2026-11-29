@@ -18,6 +18,7 @@ export default function usePullToRefresh(ref, onRefresh) {
   const [refreshing, setRefreshing] = useState(false);
   const armed = useRef(false);
   const startY = useRef(0);
+  const startX = useRef(0);
   const passed = useRef(false);
   const frame = useRef(0);
 
@@ -41,12 +42,21 @@ export default function usePullToRefresh(ref, onRefresh) {
       if (refreshing || e.touches.length !== 1) return;
       armed.current = el.scrollTop <= 0;
       startY.current = e.touches[0].clientY;
+      startX.current = e.touches[0].clientX;
       passed.current = false;
     };
 
     const onMove = (e) => {
       if (!armed.current || refreshing) return;
       const dy = e.touches[0].clientY - startY.current;
+      const dx = e.touches[0].clientX - startX.current;
+      // Disable pull-to-refresh if horizontal movement is significant (likely filter chip scroll)
+      if (Math.abs(dx) > Math.abs(dy) * 1.5) {
+        armed.current = false;
+        setDragging(false);
+        setPull(0);
+        return;
+      }
       if (dy <= 0 || el.scrollTop > 0) {
         armed.current = false;
         setDragging(false);

@@ -14,12 +14,11 @@ export default function TierBadge({ tier = "none", className = "" }) {
   if (!Object.hasOwn(emblems, grade)) return null;
   const [outline, facets] = emblems[grade];
   return (
-    <span data-membership={grade} className={`membership-emblem inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[11px] font-semibold leading-tight ${className}`}>
+    <span data-membership={grade} className={`membership-emblem inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[11px] font-semibold leading-tight ${className}`} title={TIERS[grade].label}>
       <svg viewBox="0 0 16 16" aria-hidden="true" className="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinejoin="round">
         <path d={outline} fill="currentColor" fillOpacity=".09" />
         <path d={facets} strokeOpacity=".72" />
       </svg>
-      {TIERS[grade].label}
     </span>
   );
 }

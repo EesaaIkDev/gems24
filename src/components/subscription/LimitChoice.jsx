@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Crown, EyeOff, UserPlus } from "lucide-react";
+import { Crown, UserPlus } from "lucide-react";
 import ShareInviteButton from "@/components/referral/ShareInviteButton";
 import useReferralCode from "@/hooks/useReferralCode";
 import { TIERS, tierRank } from "@/lib/gems";
@@ -22,16 +22,13 @@ export default function LimitChoice({ trader, active, limit }) {
 
   return (
     <div className="mx-auto max-w-sm px-4 py-10 text-center">
-      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-accent text-primary">
-        <EyeOff className="h-6 w-6 text-destructive" />
-      </div>
       <h1 className="mt-5 font-heading text-xl font-bold leading-tight">
-        {limit > 0 ? `You've used all ${limit} of your listing slots` : "Choose a plan to start listing"}
+        {limit > 0 ? `You've used all ${limit} of your listing slots` : "Upgrade to start listing"}
       </h1>
       <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
         {limit > 0
           ? `${label} shows ${limit} ${limit === 1 ? "stone" : "stones"} at a time. Free up room in one of two ways.`
-          : "Posting stones is part of every plan. Pick one to publish your first listing."}
+          : "Posting stones is available on all plans. Upgrade to publish your first listing."}
       </p>
 
       {unlock > 0 && tierRank(trader?.subscription_tier) > 0 && (
