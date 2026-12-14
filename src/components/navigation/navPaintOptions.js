@@ -1,4 +1,4 @@
-// TEST ONLY. Upstream GlassLens's paintOptions: draws the bar's icons and labels into `back`
+// Upstream GlassLens's paintOptions: draws the bar's icons and labels into `back`
 // (what the lens bends) and `front` (the selected colour riding on the lens).
 // Skips faded and data-glass-skip elements so icons never double and the Add button stays out.
 const svgCache = new WeakMap();

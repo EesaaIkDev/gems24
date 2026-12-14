@@ -1,12 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/lib/AuthContext";
 import { glassDiag, probeWebGL2 } from "@/components/navigation/navGlassDiagnostics";
-import useNavGlassTest, { setNavGlassTest } from "@/hooks/useNavGlassTest";
 
 // TEMPORARY developer tool, admins only: a small chip above the bottom bar that opens the readout.
 export default function GlassDiagnostics() {
   const { user } = useAuth();
-  const testOn = useNavGlassTest();
   const [open, setOpen] = useState(false);
   const [, tick] = useState(0);
   const last = useRef({ t: performance.now(), draws: 0, steps: 0, fps: 0, sps: 0 });
@@ -30,14 +28,13 @@ export default function GlassDiagnostics() {
     return (
       <button onClick={() => setOpen(true)} style={position}
         className="fixed z-[100] rounded-full bg-black/70 px-2.5 py-1 font-mono text-[10px] text-white">
-        Glass {testOn ? "· test" : ""}
+        Glass
       </button>
     );
   }
   const d = glassDiag, l = last.current;
   const yes = (v) => (v ? "yes" : "no");
   const rows = [
-    ["Selector", testOn ? "original lens (test)" : "production"],
     ["WebGL2 available", d.webgl2 === null ? "…" : yes(d.webgl2)],
     ["Renderer (shader linked)", yes(d.engine)],
     ["Context lost", yes(d.lost)],
@@ -58,9 +55,6 @@ export default function GlassDiagnostics() {
       {rows.map(([k, v]) => <div key={k} className="flex justify-between gap-2"><span className="text-white/60">{k}</span><span>{String(v)}</span></div>)}
       <p className="mt-1 text-white/60">WebGL errors:</p>
       {d.errors.length ? d.errors.map((e, i) => <p key={i} className="break-words text-red-300">{e}</p>) : <p>none</p>}
-      <button onClick={() => setNavGlassTest(!testOn)} className="mt-2 w-full rounded bg-white/15 py-1.5 font-bold">
-        {testOn ? "Switch back to production selector" : "Try original GlassTabs lens"}
-      </button>
     </div>
   );
 }

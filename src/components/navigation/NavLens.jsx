@@ -1,15 +1,14 @@
-// TEST ONLY. The original bilalgursen/liquid-glass GlassLens (current upstream), with its optical
-// baseline, travel swell, press-and-hold and drag, run on our existing engine. Changes from upstream:
-// - engine.light()/engine.lit() are not in our (older) engine, so the landing glint is left out;
-// - the frosted colour is the highlight's tint composited over the bar (no opaque green/black blob);
-// - faded or data-glass-skip elements (the Add button) are not painted into the lens;
-// - it reports to the temporary diagnostics overlay.
+// The bottom bar's Liquid Glass selector: the original bilalgursen/liquid-glass GlassLens, run on our engine.
+// Two states, like the original: at rest the selected tab shows a flat frosted green pill; pressing, holding,
+// dragging or travelling turns it into clear, swollen glass that bends the icons and labels beneath it.
+// Added from our earlier selector: velocity-dependent stretch/squash with a leading edge, and gestures that
+// reset when iOS sends the app to the background. engine.light()/lit() are not in our engine, so no landing glint.
 import { useEffect, useRef } from "react";
 import { drawAround } from "@/components/liquid-glass/dom-snapshot";
 import { GlassStyles } from "@/components/liquid-glass/glass-layer";
 import { SPRINGS, clamp, getGlassEngine, lerp, stepSpring, surfaceColorOf } from "@/components/liquid-glass/engine";
-import { glassDiag } from "@/components/navigation/navGlassDiagnostics";
-import paintOptions from "@/components/navigation/test/paintOptions";
+import { glassDiag, watchGlassErrors } from "@/components/navigation/navGlassDiagnostics";
+import paintOptions from "@/components/navigation/navPaintOptions";
 
 const OPTION_UNITS = 80;
 const OPTICS = (OPTION_UNITS * 1.35) / 120;
@@ -17,8 +16,10 @@ const TRAVEL_W = 0.12;
 const TRAVEL_H = 0.35;
 const HOLD = 100;
 const GRACE = 80;
+// Liquid stretch: share of the width added per px/s of travel, capped; height squashes as it stretches.
+const STRETCH_PER_SPEED = 0.00018, MAX_STRETCH = 0.5, SQUASH = 0.3, MAX_SQUASH = 0.14, LEAD = 0.35;
 
-export default function OriginalNavLens({ value }) {
+export default function NavLens({ value }) {
   const canvasRef = useRef(null);
   const syncRef = useRef(null);
 
@@ -26,8 +27,8 @@ export default function OriginalNavLens({ value }) {
     const canvas = canvasRef.current;
     const root = canvas?.parentElement;
     const ctx = canvas?.getContext("2d");
+    watchGlassErrors();
     const engine = getGlassEngine();
-    glassDiag.source = "original lens (test)";
     glassDiag.engine = Boolean(engine);
     glassDiag.gpu = Boolean(engine);
     if (!canvas || !root || !ctx || !engine) return;
@@ -123,16 +124,18 @@ export default function OriginalNavLens({ value }) {
         const padBottom = Math.round(tall * 1.1 + 8);
         const box = root.getBoundingClientRect();
         const unit = (mh.x / OPTION_UNITS) * s;
-        const swell = 1 + TRAVEL_H * p;
-        const hx = (mw.x / 2) * (1 + TRAVEL_W * p) * s;
-        const hy = (mh.x / 2) * swell * s;
+        const stretch = Math.min(MAX_STRETCH, Math.abs(mx.v) * STRETCH_PER_SPEED);
+        const baseX = (mw.x / 2) * (1 + TRAVEL_W * p) * s;
+        const hx = baseX * (1 + stretch);
+        const hy = (mh.x / 2) * (1 + TRAVEL_H * p) * (1 - Math.min(MAX_SQUASH, stretch * SQUASH)) * s;
+        const lead = Math.tanh(mx.v / 400) * (hx - baseX) * LEAD;
         const refract = lerp(6, 37, pc) * OPTICS * lerp(0.06, 1, pc);
         glassDiag.depth = pc; glassDiag.refract = refract; glassDiag.magnify = 0.12 * pc; glassDiag.opacity = 1;
         return {
           left: -padX, top: -padTop,
           width: root.offsetWidth + 2 * padX,
           height: root.offsetHeight + padTop + padBottom,
-          unit, cx: padX + mx.x, cy: padTop + my.x, hx, hy, radius: 999, bodyX: 0,
+          unit, cx: padX + mx.x + lead, cy: padTop + my.x, hx, hy, radius: 999, bodyX: 0,
           bevel: lerp(OPTION_UNITS * 0.42, 62 * OPTICS, pc),
           shadow: 0.12 * lerp(0.55, 1, pc),
           shadowSoftness: 34 * OPTICS * lerp(0.6, 1, pc),
@@ -161,7 +164,7 @@ export default function OriginalNavLens({ value }) {
               });
             },
           },
-          screenX: box.left + mx.x, screenY: box.top + my.x,
+          screenX: box.left + mx.x + lead, screenY: box.top + my.x,
         };
       },
       drawn: () => {
@@ -285,10 +288,15 @@ export default function OriginalNavLens({ value }) {
       window.addEventListener("pointercancel", onUp);
       engine.wake();
     };
+    // iOS WebViews often send only blur/visibilitychange (app switcher, notification pull), never pointerup.
+    const interrupt = () => { if (finger !== -1) onUp({ pointerId: finger, type: "pointercancel" }); };
+    const hidden = () => { if (document.hidden) interrupt(); };
     // A drag that ends in a click must not also follow the link the finger went down on.
     const onClick = (e) => { if (moved && e.isTrusted) { e.preventDefault(); e.stopPropagation(); moved = false; } };
     root.addEventListener("pointerdown", onDown);
     root.addEventListener("click", onClick, true);
+    window.addEventListener("blur", interrupt);
+    document.addEventListener("visibilitychange", hidden);
     const touchAction = root.style.touchAction;
     root.style.touchAction = "pan-y";
     const io = new IntersectionObserver(([entry]) => { view.visible = entry.isIntersecting; });
@@ -303,6 +311,8 @@ export default function OriginalNavLens({ value }) {
       io.disconnect(); ro.disconnect();
       root.removeEventListener("pointerdown", onDown);
       root.removeEventListener("click", onClick, true);
+      window.removeEventListener("blur", interrupt);
+      document.removeEventListener("visibilitychange", hidden);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);

@@ -2,9 +2,7 @@ import React, { useCallback, useEffect, useRef } from "react";
 import { useLocation, useOutlet } from "react-router-dom";
 import AppHeader from "./AppHeader";
 import BottomNav from "./BottomNav";
-import TestBottomNav from "@/components/navigation/test/TestBottomNav";
 import GlassDiagnostics from "@/components/navigation/GlassDiagnostics";
-import useNavGlassTest from "@/hooks/useNavGlassTest";
 import useTheme from "@/hooks/useTheme";
 import useCurrentTrader from "@/hooks/useCurrentTrader";
 import useMessageNotifications from "@/hooks/useMessageNotifications";
@@ -26,7 +24,6 @@ export default function AppLayout() {
   const { pathname } = useLocation();
   const outlet = useOutlet();
   const scrollRef = useRef(null);
-  const navGlassTest = useNavGlassTest();
 
   useSwipeBack(scrollRef);
   const { toast } = useToast();
@@ -91,7 +88,7 @@ export default function AppLayout() {
         </div>
 
         <div hidden={hideNav}>
-          {navGlassTest ? <TestBottomNav badge={unreadMessages} /> : <BottomNav badge={unreadMessages} />}
+          <BottomNav badge={unreadMessages} />
           <GlassDiagnostics />
         </div>
       </div>
