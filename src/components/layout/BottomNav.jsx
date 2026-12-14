@@ -100,26 +100,26 @@ export default function BottomNav({ badge = 0 }) {
                 aria-current={active ? "page" : undefined}
                 role="radio"
                 aria-checked={active}
-                className="tap-scale relative flex flex-col items-center justify-center gap-0.5"
+                className="tap-scale relative mx-1 my-1 flex flex-col items-center justify-center gap-0.5 rounded-full"
               >
                 {active && (
                   <span
                     aria-hidden="true"
                     data-glass-highlight=""
-                    className="pointer-events-none absolute inset-x-1 inset-y-1 rounded-full bg-[color-mix(in_srgb,oklch(var(--primary))_22%,oklch(var(--popover)))] dark:bg-[color-mix(in_srgb,oklch(var(--primary))_32%,oklch(var(--popover)))] [[data-glass-moving]_&]:opacity-0"
+                    className="pointer-events-none absolute inset-0 rounded-full bg-[color-mix(in_srgb,oklch(var(--primary))_22%,oklch(var(--popover)))] dark:bg-[color-mix(in_srgb,oklch(var(--primary))_32%,oklch(var(--popover)))] [[data-glass-moving]_&]:opacity-0"
                   />
                 )}
                 <div className="relative z-20 flex h-6 w-6 items-center justify-center">
                   {/* Inactive icon */}
                   <span
-                    className={`absolute transition-all duration-500 ${active ? "opacity-0 scale-75" : "opacity-100 scale-100"}`}
+                    className={`absolute ${active ? "opacity-0" : "opacity-100"}`}
                     aria-hidden={active}
                   >
                     <IconData.Inactive className="h-6 w-6 text-muted-foreground" />
                   </span>
                   {/* Active icon */}
                   <span
-                    className={`absolute transition-all duration-500 ${active ? "opacity-100 scale-100" : "opacity-0 scale-75"}`}
+                    className={`absolute ${active ? "opacity-100" : "opacity-0"}`}
                     aria-hidden={!active}
                   >
                     <IconData.Active className="h-6 w-6" />
@@ -130,7 +130,7 @@ export default function BottomNav({ badge = 0 }) {
                     </span>
                   )}
                 </div>
-                <span className={`relative text-[0.6875rem] font-medium leading-none transition-colors duration-500 ${active ? "text-foreground" : "text-muted-foreground"} [[data-glass-traveling]_&]:text-muted-foreground`}>
+                <span className={`relative text-[0.6875rem] font-medium leading-none ${active ? "text-foreground" : "text-muted-foreground"} [[data-glass-traveling]_&]:text-muted-foreground`}>
                   {label}
                 </span>
               </Link>
