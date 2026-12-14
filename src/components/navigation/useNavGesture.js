@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 
+// Only one bottom nav is ever mounted, so its settle timer can live here.
+const settleTimer = { current: 0 };
+
 export default function useNavGesture(grid, route, select) {
   const held = useRef(null);
   const ignoreClick = useRef(false);
-  const settleTimer = useRef(0);
   const [preview, setPreview] = useState(null);
   const clearPreview = () => { window.clearTimeout(settleTimer.current); setPreview(null); };
   // After release the chosen tab stays highlighted (not committed) until the route changes, so the
