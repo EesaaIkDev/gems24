@@ -1,12 +1,12 @@
 // Upstream GlassLens's paintOptions: draws the bar's icons and labels into `back`
 // (what the lens bends) and `front` (the selected colour riding on the lens).
 // Skips faded and data-glass-skip elements so icons never double and the Add button stays out.
-const svgCache = new WeakMap();
+// Keyed by the icon's markup + colour, so a tab switching icons reuses an already-decoded image.
+const svgCache = new Map();
 
 function drawSvg(ctx, el, color, x, y, w, h, redraw) {
-  let byColor = svgCache.get(el);
-  if (!byColor) svgCache.set(el, (byColor = new Map()));
-  let img = byColor.get(color);
+  const key = `${el.outerHTML}|${color}|${w}x${h}`;
+  let img = svgCache.get(key);
   if (!img) {
     const clone = el.cloneNode(true);
     clone.removeAttribute("class");
@@ -14,10 +14,18 @@ function drawSvg(ctx, el, color, x, y, w, h, redraw) {
     clone.setAttribute("width", String(w));
     clone.setAttribute("height", String(h));
     clone.style.color = color;
+    // A standalone SVG image can't see the page's CSS variables: bake fills/strokes like
+    // oklch(var(--primary)) into real colours, or those shapes would vanish under the glass.
+    const src = [el, ...el.querySelectorAll("*")];
+    [clone, ...clone.querySelectorAll("*")].forEach((node, i) => {
+      for (const attr of ["fill", "stroke"]) {
+        if (node.getAttribute(attr)?.includes("var(")) node.setAttribute(attr, window.getComputedStyle(src[i])[attr]);
+      }
+    });
     img = new Image();
     img.onload = redraw;
     img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(clone))}`;
-    byColor.set(color, img);
+    svgCache.set(key, img);
   }
   if (img.complete && img.naturalWidth) ctx.drawImage(img, x, y, w, h);
 }
