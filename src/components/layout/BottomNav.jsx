@@ -106,7 +106,7 @@ export default function BottomNav({ badge = 0 }) {
                   <span
                     aria-hidden="true"
                     data-glass-highlight=""
-                    className="pointer-events-none absolute inset-x-1 inset-y-1 rounded-full bg-primary/10 ring-1 ring-inset ring-primary/15 dark:bg-primary/20 dark:ring-primary/30 [[data-glass-moving]_&]:opacity-0"
+                    className="pointer-events-none absolute inset-x-1 inset-y-1 rounded-full bg-[color-mix(in_srgb,oklch(var(--primary))_22%,oklch(var(--popover)))] dark:bg-[color-mix(in_srgb,oklch(var(--primary))_32%,oklch(var(--popover)))] [[data-glass-moving]_&]:opacity-0"
                   />
                 )}
                 <div className="relative z-20 flex h-6 w-6 items-center justify-center">
