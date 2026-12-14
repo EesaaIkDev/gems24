@@ -28,7 +28,7 @@ export default function paintOptions(back, front, root, selectedColor, through, 
   const o = root.getBoundingClientRect();
   const walk = (el) => {
     if (el instanceof HTMLCanvasElement || el.hasAttribute("data-glass-highlight") || el.hasAttribute("data-glass-skip")) return;
-    const st = getComputedStyle(el);
+    const st = window.getComputedStyle(el);
     if (st.display === "none" || st.visibility === "hidden" || parseFloat(st.opacity) < 0.05) return;
     const r = el.getBoundingClientRect();
     const x = r.left - o.left;

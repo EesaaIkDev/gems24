@@ -75,7 +75,7 @@ export default function OriginalNavLens({ value }) {
       view.dirty = true;
       setTimeout(() => {
         const el = root.querySelector("[data-glass-highlight]")?.parentElement;
-        if (!active && el) selectedColor = getComputedStyle(el).color;
+        if (!active && el) selectedColor = window.getComputedStyle(el).color;
       }, 400);
     };
     const start = () => { if (active || !target) return; place(target); active = true; };
@@ -188,11 +188,11 @@ export default function OriginalNavLens({ value }) {
       if (b.width < 2 || b.height < 2) return null;
       const s = engine.resolveColor(surfaceColorOf(root.parentElement));
       surface = [s[0], s[1], s[2]];
-      const c = engine.resolveColor(getComputedStyle(hl).backgroundColor);
+      const c = engine.resolveColor(window.getComputedStyle(hl).backgroundColor);
       color = [0, 1, 2].map((i) => c[i] * c[3] + surface[i] * (1 - c[3]));
-      const t = engine.resolveColor(getComputedStyle(root.parentElement).backgroundColor);
+      const t = engine.resolveColor(window.getComputedStyle(root.parentElement).backgroundColor);
       track = [0, 1, 2].map((i) => lerp(s[i], t[i], t[3]));
-      if (!active) selectedColor = getComputedStyle(el).color;
+      if (!active) selectedColor = window.getComputedStyle(el).color;
       return { x: b.left - a.left + b.width / 2, y: b.top - a.top + b.height / 2, w: b.width, h: b.height };
     };
     const sync = (slide) => {
@@ -229,7 +229,7 @@ export default function OriginalNavLens({ value }) {
       apart = active = true;
       dragX = x;
       const hl = root.querySelector("[data-glass-highlight]");
-      fade = hl?.animate([{ opacity: getComputedStyle(hl).opacity }, { opacity: 0 }], { duration: 140, easing: "ease-out", fill: "both" }) ?? null;
+      fade = hl?.animate([{ opacity: window.getComputedStyle(hl).opacity }, { opacity: 0 }], { duration: 140, easing: "ease-out", fill: "both" }) ?? null;
       engine.wake();
     };
     const leave = () => {
@@ -251,9 +251,9 @@ export default function OriginalNavLens({ value }) {
     const onUp = (e) => {
       if (e.pointerId !== finger) return;
       finger = -1;
-      removeEventListener("pointermove", onMove);
-      removeEventListener("pointerup", onUp);
-      removeEventListener("pointercancel", onUp);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
       clearTimeout(holdTimer); holdTimer = 0;
       pressed = false;
       if (moved && dragX !== null && e.type === "pointerup") {
@@ -280,9 +280,9 @@ export default function OriginalNavLens({ value }) {
       downX = localX(e);
       if (!active && !option.querySelector("[data-glass-highlight]")) holdTimer = window.setTimeout(appear, HOLD);
       else start();
-      addEventListener("pointermove", onMove);
-      addEventListener("pointerup", onUp);
-      addEventListener("pointercancel", onUp);
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+      window.addEventListener("pointercancel", onUp);
       engine.wake();
     };
     // A drag that ends in a click must not also follow the link the finger went down on.
@@ -303,9 +303,9 @@ export default function OriginalNavLens({ value }) {
       io.disconnect(); ro.disconnect();
       root.removeEventListener("pointerdown", onDown);
       root.removeEventListener("click", onClick, true);
-      removeEventListener("pointermove", onMove);
-      removeEventListener("pointerup", onUp);
-      removeEventListener("pointercancel", onUp);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
       clearTimeout(holdTimer); clearTimeout(graceTimer);
       fade?.cancel();
       root.style.touchAction = touchAction;
