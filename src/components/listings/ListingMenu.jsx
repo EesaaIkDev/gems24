@@ -9,7 +9,6 @@ import useSavedListings from "@/hooks/useSavedListings";
 import { shareListing } from "@/lib/shareListing";
 import { updateRecord } from "@/lib/offlineSync";
 import { cap } from "@/lib/gems";
-import { haptic } from "@/lib/despia";
 import DeleteListingDialog from "./DeleteListingDialog";
 
 const STATUSES = ["available", "reserved", "sold"];
