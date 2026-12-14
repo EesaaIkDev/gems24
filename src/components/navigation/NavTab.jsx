@@ -11,7 +11,7 @@ export default function NavTab({ to, label, icons, active, badge, onClick }) {
       className={`relative my-1 flex flex-col items-center justify-center gap-0.5 rounded-full ${active
         ? "text-primary [[data-glass-traveling]_&]:text-muted-foreground"
         : "text-muted-foreground"}`}>
-      {active && <span aria-hidden data-glass-highlight="" className="absolute inset-0 rounded-full bg-[color-mix(in_oklch,oklch(var(--primary))_15%,oklch(var(--popover)))] dark:bg-[color-mix(in_oklch,oklch(var(--primary))_25%,oklch(var(--popover)))] [[data-glass-moving]_&]:opacity-0" />}
+      {active && <span aria-hidden data-glass-highlight="" className="absolute inset-0 rounded-full bg-[color-mix(in_srgb,oklch(var(--primary))_22%,oklch(var(--popover)))] dark:bg-[color-mix(in_srgb,oklch(var(--primary))_32%,oklch(var(--popover)))] [[data-glass-moving]_&]:opacity-0" />}
       <div className="relative z-20 flex h-6 w-6 items-center justify-center" aria-hidden="true">
         <Icon className="h-6 w-6" />
         {badge > 0 && (
