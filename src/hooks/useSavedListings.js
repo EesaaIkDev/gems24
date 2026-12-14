@@ -30,12 +30,12 @@ export default function useSavedListings() {
       return;
     }
     haptic("light");
-    const existing = saved.filter((s) => s.listing_id === listing.id);
-    const previous = saved;
+    const previous = qc.getQueryData(key) ?? saved;
+    const existing = previous.filter((s) => s.listing_id === listing.id);
     if (existing.length) {
-      qc.setQueryData(key, saved.filter((s) => s.listing_id !== listing.id));
+      qc.setQueryData(key, previous.filter((s) => s.listing_id !== listing.id));
     } else {
-      qc.setQueryData(key, [{ id: `tmp-${listing.id}`, listing_id: listing.id }, ...saved]);
+      qc.setQueryData(key, [{ id: `tmp-${listing.id}`, listing_id: listing.id }, ...previous]);
     }
     try {
       if (existing.length) {

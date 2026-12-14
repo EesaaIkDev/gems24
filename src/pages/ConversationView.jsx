@@ -224,8 +224,8 @@ export default function ConversationView() {
   return (
     createPortal(
     <div
-      className="absolute inset-x-0 z-30 flex flex-col bg-background"
-      style={{ top: "calc(var(--safe-top) + var(--header-h))", bottom: `max(calc(var(--safe-bottom) + var(--tabbar-h) + 1.5rem), calc(${keyboardInset}px + 1rem))` }}
+      className="fixed inset-x-0 top-0 z-[60] flex flex-col bg-background"
+      style={{ paddingTop: "var(--safe-top)", bottom: `max(var(--safe-bottom), ${keyboardInset}px)` }}
     >
       <div
         className="relative z-10 shrink-0 border-b border-border bg-background px-4 py-2.5"

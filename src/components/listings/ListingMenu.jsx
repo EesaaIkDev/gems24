@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bookmark, CircleDot, MoreHorizontal, Pencil, Share2, Trash2, User } from "lucide-react";
+import { Bookmark, CircleDot, MoreHorizontal, Pencil, Share2, Trash2 } from "lucide-react";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -28,7 +28,6 @@ export default function ListingMenu({ listing, isOwner }) {
   };
 
   const handleSave = () => {
-    haptic("light");
     toggle(listing);
   };
 
@@ -50,11 +49,6 @@ export default function ListingMenu({ listing, isOwner }) {
           <MoreHorizontal className="h-5 w-5" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56 rounded-xl border-border bg-popover/90 p-1.5 shadow-lg backdrop-blur-xl backdrop-saturate-150">
-          {!isOwner && (
-            <DropdownMenuItem className={item} onSelect={() => navigate(`/trader/${listing.trader_id}`)}>
-              <User className="h-4 w-4" /> View trader profile
-            </DropdownMenuItem>
-          )}
           <DropdownMenuItem className={item} onSelect={handleSave}>
             <Bookmark className={`h-4 w-4 ${saved ? "fill-primary text-primary" : ""}`} /> {saved ? "Saved" : "Save gemstone"}
           </DropdownMenuItem>

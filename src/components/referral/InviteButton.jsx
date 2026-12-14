@@ -17,7 +17,7 @@ export default function InviteButton() {
     <>
       <button
         onClick={() => { haptic("light"); setOpen(true); }}
-        className="glass-clear glass-press flex h-10 w-10 items-center justify-center rounded-full"
+        className="glass-press flex h-10 w-10 items-center justify-center rounded-full"
         aria-label="Invite a trader"
       >
         <Ticket className="h-5 w-5 text-foreground/80" aria-hidden="true" />

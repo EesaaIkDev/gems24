@@ -20,6 +20,7 @@ export default function usePullToRefresh(ref, onRefresh) {
   const startY = useRef(0);
   const startX = useRef(0);
   const passed = useRef(false);
+  const decided = useRef(false);
   const frame = useRef(0);
 
   const run = useCallback(async () => {
@@ -44,18 +45,22 @@ export default function usePullToRefresh(ref, onRefresh) {
       startY.current = e.touches[0].clientY;
       startX.current = e.touches[0].clientX;
       passed.current = false;
+      decided.current = false;
     };
 
     const onMove = (e) => {
       if (!armed.current || refreshing) return;
       const dy = e.touches[0].clientY - startY.current;
       const dx = e.touches[0].clientX - startX.current;
-      // Disable pull-to-refresh if horizontal movement is significant (likely filter chip scroll)
-      if (Math.abs(dx) > Math.abs(dy) * 1.5) {
-        armed.current = false;
-        setDragging(false);
-        setPull(0);
-        return;
+      // Decide the gesture's direction once, after a few px. Anything not
+      // clearly downward (chip rows, carousels) never pulls.
+      if (!decided.current) {
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+        decided.current = true;
+        if (dy <= 0 || Math.abs(dx) * 1.2 > Math.abs(dy)) {
+          armed.current = false;
+          return;
+        }
       }
       if (dy <= 0 || el.scrollTop > 0) {
         armed.current = false;

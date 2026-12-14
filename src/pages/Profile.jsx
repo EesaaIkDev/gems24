@@ -76,7 +76,9 @@ export default function Profile() {
               <div className="flex items-center gap-1.5">
                 <h1 className="text-xl font-bold truncate">{trader.full_name}</h1>
                 <VerifiedBadge verified={isVerified(trader)} />
-                <span className="text-xs text-muted-foreground">({cap(trader.account_type)})</span>
+                <span className="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">
+                  {isTrader ? "Trader" : "Buyer"}
+                </span>
               </div>
               <p className="text-sm text-muted-foreground truncate">
                 {business
