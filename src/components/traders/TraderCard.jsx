@@ -6,9 +6,10 @@ import TierBadge from "@/components/common/TierBadge";
 import VerifiedBadge from "@/components/common/VerifiedBadge";
 import { cap, isBusiness } from "@/lib/gems";
 import BusinessTag from "@/components/common/BusinessTag";
+import TraderListingStrip from "@/components/traders/TraderListingStrip";
 import { isVerified } from "@/lib/verification";
 
-export default function TraderCard({ trader }) {
+export default function TraderCard({ trader, listings }) {
   const highlight = ["platinum", "gold"].includes(trader.subscription_tier);
   const business = isBusiness(trader);
   return (
@@ -63,6 +64,7 @@ export default function TraderCard({ trader }) {
           )}
         </div>
       </div>
+      <TraderListingStrip listings={listings} />
     </Link>
   );
 }

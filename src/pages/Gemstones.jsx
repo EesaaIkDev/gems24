@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { base44 } from "@/api/base44Client";
+import { useQuery } from "@tanstack/react-query";
 import GlassSearch from "@/components/common/GlassSearch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Gem, Users } from "lucide-react";
@@ -95,6 +96,26 @@ export default function Gemstones() {
       .sort((a, b) => tierRank(b.subscription_tier) - tierRank(a.subscription_tier));
   }, [traders, traderFilters, q]);
 
+  // One request for the photos of every listed trader, grouped per trader.
+  const traderIds = useMemo(() => filteredTraders.map((t) => t.id).sort(), [filteredTraders]);
+  const { data: previews = {} } = useQuery({
+    queryKey: ["trader-previews", traderIds],
+    enabled: traderIds.length > 0,
+    queryFn: async () => {
+      const rows = await base44.entities.Listing.filter(
+        { trader_id: { $in: traderIds }, status: { $ne: "sold" } },
+        "-placement",
+        400
+      );
+      const byTrader = {};
+      rows.filter((l) => l.photos?.length).forEach((l) => {
+        const list = (byTrader[l.trader_id] ||= []);
+        if (list.length < 3) list.push(l);
+      });
+      return byTrader;
+    },
+  });
+
   return (
     <div className="px-3.5 pt-4 space-y-2.5">
       <Seo
@@ -145,7 +166,7 @@ export default function Gemstones() {
           ) : (
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               {filteredTraders.map((t) => (
-                <TraderCard key={t.id} trader={t} />
+                <TraderCard key={t.id} trader={t} listings={previews[t.id]} />
               ))}
             </div>
           )}
