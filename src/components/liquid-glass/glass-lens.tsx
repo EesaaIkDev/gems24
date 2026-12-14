@@ -88,7 +88,8 @@ function paintOptions(back: CanvasRenderingContext2D, front: CanvasRenderingCont
   const walk = (el: Element) => {
     if (el instanceof HTMLCanvasElement || el.hasAttribute('data-glass-highlight') || el.hasAttribute('data-glass-skip')) return
     const st = getComputedStyle(el)
-    if (st.display === 'none' || st.visibility === 'hidden') return
+    // Faded-out layers (the inactive/active icon pair cross-fades) must not be painted, or each tab shows two icons.
+    if (st.display === 'none' || st.visibility === 'hidden' || parseFloat(st.opacity) < 0.05) return
     const r = el.getBoundingClientRect()
     const x = r.left - o.left
     const y = r.top - o.top
@@ -147,9 +148,11 @@ export type GlassLensProps = {
   /** The selected value (any change slides the lens). `null` = nothing selected. */
   value: string | number | null
   disabled?: boolean
+  /** CSS colour of the surface behind the lens (the bar's own colour). Defaults to the page surface. */
+  surface?: string
 }
 
-export function GlassLens({ value, disabled = false }: GlassLensProps) {
+export function GlassLens({ value, disabled = false, surface: surfaceCss }: GlassLensProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const syncRef = useRef<((slide: boolean) => void) | null>(null)
 
@@ -215,6 +218,7 @@ export function GlassLens({ value, disabled = false }: GlassLensProps) {
     }
     const start = () => {
       if (active || !target) return
+      readColors(root.querySelector('[data-glass-highlight]'))
       place(target)
       active = true
     }
@@ -297,9 +301,10 @@ export function GlassLens({ value, disabled = false }: GlassLensProps) {
           // within the corner, and the bend keeps the depth it has on a pill.
           bevel: pill ? bevel : Math.min(bevel, (radius / unit) * 1.2),
           band: pill ? undefined : bevel * 0.35,
-          shadow: 0.12 * lerp(0.55, 1, pc),
+          // No shadow at rest: depth only arrives with the press.
+          shadow: 0.12 * pc,
           shadowSoftness: 34 * OPTICS * lerp(0.6, 1, pc),
-          shadowOffset: 22 * OPTICS * lerp(0.5, 1, pc),
+          shadowOffset: 22 * OPTICS * pc,
           strength: pc,
           color,
           surface,
@@ -355,6 +360,20 @@ export function GlassLens({ value, disabled = false }: GlassLensProps) {
       },
     }
 
+    /**
+     * The frosted phase of the lens paints one flat colour. That colour is the highlight's tint
+     * composited over the bar's surface, so the lens starts and ends looking exactly like the
+     * resting capsule (never an opaque green or black shape, whatever the highlight's alpha).
+     */
+    const readColors = (hl: Element | null) => {
+      const s = engine.resolveColor(surfaceCss ?? surfaceColorOf(root.parentElement))
+      surface = [s[0], s[1], s[2]]
+      const c = hl ? engine.resolveColor(getComputedStyle(hl).backgroundColor) : [0, 0, 0, 0]
+      const fallback = c[3] < 0.01
+      const rgb = fallback ? engine.resolveColor('oklch(63% 0.153 153)') : c
+      const a = fallback ? 0.1 : c[3]
+      color = [0, 1, 2].map((i) => rgb[i] * a + surface[i] * (1 - a)) as Rgb
+    }
     const measure = (): Box | null => {
       const hl = root.querySelector<HTMLElement>('[data-glass-highlight]')
       const el = hl?.parentElement
@@ -362,17 +381,7 @@ export function GlassLens({ value, disabled = false }: GlassLensProps) {
       const a = root.getBoundingClientRect()
       const b = el.getBoundingClientRect()
       if (b.width < 2 || b.height < 2) return null
-      const c = engine.resolveColor(getComputedStyle(hl).backgroundColor)
-      // If highlight is transparent, use the brand primary color instead of defaulting to black
-      const isTransparent = c[3] < 0.01
-      if (isTransparent) {
-        const primary = engine.resolveColor('oklch(63% 0.153 153)')
-        color = [primary[0], primary[1], primary[2]]
-      } else {
-        color = [c[0], c[1], c[2]]
-      }
-      const s = engine.resolveColor(surfaceColorOf(root.parentElement))
-      surface = [s[0], s[1], s[2]]
+      readColors(hl)
       const st = getComputedStyle(el)
       if (!active) selectedColor = st.color
       // The corners the highlight shows: its own, or its option's when the option clips it.

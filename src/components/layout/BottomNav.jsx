@@ -52,7 +52,7 @@ export default function BottomNav({ badge = 0 }) {
         style={{ height: "calc(var(--tabbar-h) - 0.5rem)" }}
       >
         <GlassLayer material="tinted" tint={0.4} swell={false} />
-        <GlassLens value={activeTo} />
+        <GlassLens value={activeTo} surface="oklch(var(--popover))" />
         <div role="radiogroup" aria-label="Main sections" className="relative grid h-full grid-cols-5">
           {TABS.map(({ to, label, icon: IconData, raised }) => {
             const active = isActive(to);
@@ -88,13 +88,13 @@ export default function BottomNav({ badge = 0 }) {
                 aria-current={active ? "page" : undefined}
                 role="radio"
                 aria-checked={active}
-                className="tap-scale relative flex flex-col items-center justify-center gap-0.5"
+                className={`relative flex flex-col items-center justify-center gap-0.5 ${active ? "text-primary" : "text-muted-foreground"}`}
               >
                 {active && (
                   <span
                     aria-hidden="true"
                     data-glass-highlight=""
-                    className="pointer-events-none absolute inset-x-1 inset-y-1 rounded-full bg-primary/10 ring-1 ring-inset ring-primary/15 dark:bg-primary/20 dark:ring-primary/30 [[data-glass-moving]_&]:opacity-0"
+                    className="pointer-events-none absolute inset-x-1 inset-y-1 rounded-full bg-primary/10 dark:bg-primary/20 [[data-glass-moving]_&]:opacity-0"
                   />
                 )}
                 <div className="relative z-20 flex h-6 w-6 items-center justify-center">
@@ -118,7 +118,7 @@ export default function BottomNav({ badge = 0 }) {
                     </span>
                   )}
                 </div>
-                <span className={`relative text-[0.6875rem] font-medium leading-none transition-colors duration-500 ${active ? "text-foreground" : "text-muted-foreground"} [[data-glass-traveling]_&]:text-muted-foreground`}>
+                <span className={`relative text-[0.6875rem] font-medium leading-none transition-colors duration-500 ${active ? "text-primary" : "text-muted-foreground"} [[data-glass-traveling]_&]:text-muted-foreground`}>
                   {label}
                 </span>
               </Link>
