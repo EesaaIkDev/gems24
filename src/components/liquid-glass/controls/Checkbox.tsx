@@ -1,7 +1,7 @@
 'use client'
 
 // Behaviour (role, keyboard, the hidden input a form reads) comes from UI SDK's checkbox.
-// Needs @ui-sdk/core and @ui-sdk/react, and `three` for the glass.
+// Needs @ui-sdk/core and @ui-sdk/react.
 
 import { Checkbox as CheckboxControl } from '@ui-sdk/react/checkbox'
 import { useId, useRef, type ReactNode } from 'react'
@@ -90,8 +90,8 @@ export function useGlassCap({
         roundRect(bg, x, y, box, box, r)
         bg.fillStyle = color ?? tokens.accent
         bg.fill()
-        bg.restore()
         drawMark(bg, p, x + box / 2, y + box / 2, box, tokens)
+        bg.restore()
       }
       const scaled = scaleOptics(sliderOptics, (BOX * CAP * swell) / 120)
       const o = { ...scaled, restRefraction: scaled.refraction * REST_BEND, cornerRadius: radius * CAP * swell }
@@ -137,6 +137,7 @@ export function Checkbox({
     swell,
     color,
     drawMark(ctx, progress, cx, cy, b) {
+      if (progress <= 0.02) return
       // The check stroke draws itself in as the fill arrives.
       const pts = [
         [-0.27, 0.02],

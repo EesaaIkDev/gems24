@@ -2,13 +2,14 @@
 
 // Behaviour (keyboard steps, the label, screen-reader gestures, the hidden input a form
 // reads) comes from UI SDK's slider; the drag is the glass's own. Needs @ui-sdk/core and
-// @ui-sdk/react, and `three` for the glass.
+// @ui-sdk/react.
 
 import { Field, FieldLabel } from '@ui-sdk/react/field'
 import { Slider, SliderThumb, SliderTrack } from '@ui-sdk/react/slider'
 import { useRef, type PointerEvent } from 'react'
 
-import { drawTrack } from './glass/draw'
+import { GlassCounter } from '../glass-counter'
+import { drawTrack, scaleOptics } from './glass/draw'
 import { PRESS, pressedLens, sliderOptics, stepSpring, saturate, type Spring } from './glass/physics'
 import { useGlassCanvas } from './glass/useGlassCanvas'
 import { Icon, type IconName } from './Icon'
@@ -32,6 +33,8 @@ export type RangeSliderProps = {
   showValue?: boolean
   /** At rest: 1 (default) = a flat white pill, 0 = clear glass. Held, it is always clear glass. */
   restFrost?: number
+  /** Size of the lens while held: 1 (default) is the full lens, down to 0.57, where it is no taller than the thumb at rest. Its optics shrink with it. */
+  lensScale?: number
   refraction?: number
   dispersion?: number
   rimIntensity?: number
@@ -47,6 +50,8 @@ const TRACK = 32
 const LENS = { w: 245, h: 120 }
 const REST = { w: 132, h: 68 }
 const PRESS_LEAD = 22
+/** The smallest `lensScale`: a held lens as tall as the thumb at rest. Above 1 it would leave the canvas. */
+const MIN_LENS = REST.h / LENS.h
 const MARGIN = { x: 80, top: 80, bottom: 220 }
 const trackHeights = { sm: 8, md: 12, lg: 18, xl: 26 }
 
@@ -65,6 +70,7 @@ export function RangeSlider({
   endIcon = 'none',
   showValue = true,
   restFrost = 1,
+  lensScale = 1,
   refraction = 37,
   dispersion = 0.12,
   rimIntensity = 0.55,
@@ -83,15 +89,20 @@ export function RangeSlider({
   const fraction = max > min ? saturate((current - min) / (max - min)) : 0
 
   const sim = useRef({ value: { x: fraction, v: 0 } as Spring, press: { x: 0, v: 0 } as Spring, stretch: 0, pressed: false })
-  const drag = useRef<{ startX: number; startFraction: number } | null>(null)
-  const optics = { ...sliderOptics, refraction, dispersion, rimIntensity, magnification }
+  // One pointer at a time (a second finger changes nothing). `before`: the value the press found, put back if the browser takes the touch for a scroll before it has moved the thumb.
+  const drag = useRef<{ id: number; startX: number; startFraction: number; before: number; moved: boolean } | null>(null)
+  const scale = Math.min(1, Math.max(MIN_LENS, lensScale)) || 1
+  const full = { ...sliderOptics, refraction, dispersion, rimIntensity, magnification }
+  // At 1 nothing is scaled: the lens and its optics are the ones the slider has always had.
+  const optics = scale === 1 ? full : scaleOptics(full, scale)
+  const held = scale === 1 ? LENS : { w: LENS.w * scale, h: LENS.h * scale }
 
   const glassCenter = () => {
     const s = sim.current
-    const lens = pressedLens(s.press.x, REST, LENS, restFrost, optics)
+    const lens = pressedLens(s.press.x, REST, held, restFrost, optics)
     const pc = saturate(s.press.x)
     const inset = lens.hx * (1 - 0.44 * pc)
-    return { lens, x: Math.min(length - inset, Math.max(inset, s.value.x * length - PRESS_LEAD * pc)) }
+    return { lens, x: Math.min(length - inset, Math.max(inset, s.value.x * length - PRESS_LEAD * scale * pc)) }
   }
 
   const { canvasRef } = useGlassCanvas({
@@ -150,7 +161,7 @@ export function RangeSlider({
   const localX = (e: PointerEvent<HTMLDivElement>) => e.clientX - e.currentTarget.getBoundingClientRect().left
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0) return
+    if (e.button !== 0 || drag.current) return
     e.currentTarget.setPointerCapture(e.pointerId)
     sim.current.pressed = true
     const x = localX(e)
@@ -161,14 +172,21 @@ export function RangeSlider({
       start = x / areaW
       setFraction(start)
     }
-    drag.current = { startX: x, startFraction: start }
+    drag.current = { id: e.pointerId, startX: x, startFraction: start, before: current, moved: false }
     e.preventDefault()
   }
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
     const d = drag.current
-    if (d) setFraction(d.startFraction + (localX(e) - d.startX) / areaW)
+    if (!d || e.pointerId !== d.id) return
+    const dx = localX(e) - d.startX
+    if (Math.abs(dx) > 3) d.moved = true
+    setFraction(d.startFraction + dx / areaW)
   }
-  const onPointerUp = () => {
+  const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
+    const d = drag.current
+    if (d && e.pointerId !== d.id) return
+    // A touch the page took for a scroll leaves the value as it found it.
+    if (d && e.type === 'pointercancel' && !d.moved) setCurrent(d.before)
     drag.current = null
     sim.current.pressed = false
   }
@@ -178,7 +196,7 @@ export function RangeSlider({
       {(label || showValue) && (
         <div className="flex items-center justify-between px-1 text-[13px] font-medium">
           <FieldLabel className="text-neutral-900 dark:text-white">{label}</FieldLabel>
-          {showValue && <span className="text-neutral-500 tabular-nums">{Math.round(current)}</span>}
+          {showValue && <GlassCounter value={Math.round(current)} follow className="text-neutral-500" />}
         </div>
       )}
       <Slider
@@ -198,7 +216,7 @@ export function RangeSlider({
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
-          className="relative flex-1 cursor-grab touch-none rounded-full select-none active:cursor-grabbing has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-[#3291FF]"
+          className="relative flex-1 cursor-grab touch-pan-y [-webkit-tap-highlight-color:transparent] rounded-full select-none active:cursor-grabbing has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-[#3291FF]"
           style={{ height: areaH }}
         >
           <canvas

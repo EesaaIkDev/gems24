@@ -147,6 +147,8 @@ function paintOptions(back: CanvasRenderingContext2D, front: CanvasRenderingCont
 export type GlassLensProps = {
   /** The selected value (any change slides the lens). `null` = nothing selected. */
   value: string | number | null
+  /** Accepted for API parity with the upstream kit; this lens lays out horizontally. */
+  orientation?: 'horizontal' | 'vertical'
   disabled?: boolean
   /** CSS colour of the surface behind the lens (the bar's own colour). Defaults to the page surface. */
   surface?: string

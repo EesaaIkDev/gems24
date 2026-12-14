@@ -18,7 +18,7 @@ import VerificationCard from "@/components/verification/VerificationCard";
 import InvitePrompt from "@/components/referral/InvitePrompt";
 import ReferralStats from "@/components/referral/ReferralStats";
 import useCurrentTrader from "@/hooks/useCurrentTrader";
-import { TIERS, cap, isBusiness } from "@/lib/gems";
+import { TIERS, isBusiness } from "@/lib/gems";
 import { effectiveLimit } from "@/lib/referral";
 import { isVerified } from "@/lib/verification";
 
