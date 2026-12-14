@@ -86,7 +86,9 @@ export default function AppLayout() {
           </main>
         </div>
 
-        {!hideNav && <BottomNav badge={unreadMessages} />}
+        <div hidden={hideNav}>
+          <BottomNav badge={unreadMessages} />
+        </div>
       </div>
     </AppLockGate>
   );
