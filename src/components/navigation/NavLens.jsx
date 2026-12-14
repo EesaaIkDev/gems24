@@ -3,7 +3,7 @@
 // dragging or travelling turns it into clear, swollen glass that bends the icons and labels beneath it.
 // Added from our earlier selector: velocity-dependent stretch/squash with a leading edge, and gestures that
 // reset when iOS sends the app to the background. engine.light()/lit() are not in our engine, so no landing glint.
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { drawAround } from "@/components/liquid-glass/dom-snapshot";
 import { GlassStyles } from "@/components/liquid-glass/glass-layer";
 import { SPRINGS, clamp, getGlassEngine, lerp, stepSpring, surfaceColorOf } from "@/components/liquid-glass/engine";
@@ -72,6 +72,7 @@ export default function NavLens({ value }) {
       if (target) place(target);
       delete root.dataset.glassMoving;
       delete root.dataset.glassTraveling;
+      delete root.dataset.glassActive;
       glassDiag.state = "idle"; glassDiag.depth = 0; glassDiag.refract = 0; glassDiag.magnify = 0; glassDiag.opacity = 0;
       view.dirty = true;
       setTimeout(() => {
@@ -79,7 +80,7 @@ export default function NavLens({ value }) {
         if (!active && el) selectedColor = window.getComputedStyle(el).color;
       }, 400);
     };
-    const start = () => { if (active || !target) return; place(target); active = true; };
+    const start = () => { if (active || !target) return; place(target); active = true; root.dataset.glassActive = ""; };
 
     const view = {
       canvas, ctx, dirty: false, visible: false,
@@ -230,6 +231,7 @@ export default function NavLens({ value }) {
       bud.x = bud.v = 0;
       press.x = 1; press.v = 0;
       apart = active = true;
+      root.dataset.glassActive = "";
       dragX = x;
       const hl = root.querySelector("[data-glass-highlight]");
       fade = hl?.animate([{ opacity: window.getComputedStyle(hl).opacity }, { opacity: 0 }], { duration: 140, easing: "ease-out", fill: "both" }) ?? null;
@@ -322,10 +324,12 @@ export default function NavLens({ value }) {
       syncRef.current = null;
       delete root.dataset.glassMoving;
       delete root.dataset.glassTraveling;
+      delete root.dataset.glassActive;
     };
   }, []);
 
-  useEffect(() => { syncRef.current?.(true); }, [value]);
+  // Before paint, so the newly selected tab never flashes its filled icon ahead of the glass.
+  useLayoutEffect(() => { syncRef.current?.(true); }, [value]);
 
   return (
     <>
