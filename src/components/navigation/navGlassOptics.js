@@ -1,8 +1,12 @@
 import { drawDom } from "@/components/liquid-glass/dom-snapshot";
 
-const MAX_REFRACTION = 3.5;
-const MAX_OPTICAL_OPACITY = 0.34;
-const NO_HIGHLIGHTS = { rim: 0, fresnel: 0, inner: 0, mirror: 0, reflection: 0, caustic: 0 };
+const MAX_REFRACTION = 7;
+const MAX_MAGNIFY = 0.035;
+const MAX_STRENGTH = 0.6;
+const MAX_OPTICAL_OPACITY = 0.72;
+const FROST_VEIL = 0.5; // share of the bar's frost laid over the page picture, so depth reads in dark mode
+// rim stays a hair above 0 only to enable the shader's soft fresnel glow; its line is invisible.
+const LIGHTING = { rim: 0.03, rimWidth: 0.4, fresnel: 5, inner: 0.65, reflection: 0.55, caustic: 0.7, mirror: 0, bendCurve: 1.8, bendDepth: 1.05, saturation: 1.15 };
 
 export default function navGlassOptics(engine, layer, canvas, geometry) {
   const ctx = canvas.getContext("2d");
@@ -26,12 +30,12 @@ export default function navGlassOptics(engine, layer, canvas, geometry) {
         left: 0, top: 0, width, height, unit: h / 120,
         cx: x, cy: height / 2, hx: w / 2, hy: h / 2, radius, bodyX: 0,
         screenX: box.left + x, screenY: box.top + height / 2,
-        bevel: 22, band: 15, strength: 0, color: surface, surface, edgeClear: 0,
+        bevel: 22, band: 15, strength: MAX_STRENGTH * depth, color: surface, surface, edgeClear: 0,
         shadow: 0, shadowSoftness: 1, shadowOffset: 0, borderAlpha: 0, borderWidth: 0,
-        cursorLight: false, pointerLight: false, tune: NO_HIGHLIGHTS,
+        cursorLight: false, pointerLight: false, tune: LIGHTING,
         refraction: {
-          refract: MAX_REFRACTION * depth, magnify: 0, dispersion: 0,
-          blurCenter: 1.5, blurEdge: 2, frost: 0,
+          refract: MAX_REFRACTION * depth, magnify: MAX_MAGNIFY * depth, dispersion: 0,
+          blurCenter: 0.6, blurEdge: 2.4, frost: 0,
           // Exactly one painter argument: the shader receives no foreground texture.
           paint(back) {
             const now = performance.now();
@@ -42,8 +46,10 @@ export default function navGlassOptics(engine, layer, canvas, geometry) {
             back.fillRect(0, 0, width, height);
             const page = document.getElementById("app-scroll");
             if (page) drawDom(back, page, { origin: box, region: box });
+            back.globalAlpha = FROST_VEIL;
             back.fillStyle = `oklch(${frost})`;
             back.fillRect(0, 0, width, height);
+            back.globalAlpha = 1;
           },
         },
       };

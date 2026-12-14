@@ -3,16 +3,25 @@ import { useEffect, useRef, useState } from "react";
 export default function useNavGesture(grid, route, select) {
   const held = useRef(null);
   const ignoreClick = useRef(false);
+  const settleTimer = useRef(0);
   const [preview, setPreview] = useState(null);
+  const clearPreview = () => { window.clearTimeout(settleTimer.current); setPreview(null); };
+  // After release the chosen tab stays highlighted (not committed) until the route changes, so the
+  // icon, label and capsule never snap back to the old tab for a frame. Fallback if nothing navigates.
+  const settleOn = (slot) => {
+    window.clearTimeout(settleTimer.current);
+    setPreview({ slot, x: slot + 0.5, stretch: 0, dragging: false, settling: true });
+    settleTimer.current = window.setTimeout(() => setPreview(null), 700);
+  };
   useEffect(() => {
     const interrupt = () => {
       if (held.current) ignoreClick.current = true;
       held.current = null;
-      setPreview(null);
+      clearPreview();
     };
     interrupt();
     window.addEventListener("blur", interrupt);
-    return () => window.removeEventListener("blur", interrupt);
+    return () => { window.removeEventListener("blur", interrupt); window.clearTimeout(settleTimer.current); };
   }, [route]);
 
   const point = (e) => {
@@ -24,13 +33,14 @@ export default function useNavGesture(grid, route, select) {
     const g = held.current;
     if (!g || e.pointerId !== g.id) return;
     held.current = null;
-    setPreview(null);
-    if (!g.drag && commit) return;
+    if (!g.drag && commit) { settleOn(g.slot); return; } // the tap's click navigates
     ignoreClick.current = true;
     const { top, bottom } = grid.current.getBoundingClientRect();
     if (g.drag && commit && e.clientY >= top - 20 && e.clientY <= bottom + 20) {
-      select(grid.current.querySelector(`[data-nav-slot="${nearest(point(e), g.direction)}"]`)?.dataset.navTo);
-    }
+      const slot = nearest(point(e), g.direction);
+      settleOn(slot);
+      select(grid.current.querySelector(`[data-nav-slot="${slot}"]`)?.dataset.navTo);
+    } else clearPreview();
   };
   return { preview, handlers: {
     onPointerDown(e) {
@@ -39,8 +49,9 @@ export default function useNavGesture(grid, route, select) {
       const tab = e.target.closest("[data-nav-slot]");
       if (!tab) return;
       tab.setPointerCapture(e.pointerId); // Capture on the link so an ordinary tap still clicks it.
-      held.current = { id: e.pointerId, x: e.clientX, y: e.clientY, lastX: e.clientX, at: e.timeStamp, drag: false, direction: 0 };
       const slot = Number(tab.dataset.navSlot);
+      held.current = { id: e.pointerId, slot, x: e.clientX, y: e.clientY, lastX: e.clientX, at: e.timeStamp, drag: false, direction: 0 };
+      window.clearTimeout(settleTimer.current);
       setPreview({ slot, x: slot + 0.5, stretch: 0, dragging: false });
     },
     onPointerMove(e) {
