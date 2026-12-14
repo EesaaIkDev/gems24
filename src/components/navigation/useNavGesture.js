@@ -21,9 +21,16 @@ export default function useNavGesture(grid, route, select) {
       held.current = null;
       clearPreview();
     };
+    // iOS WebViews often send only visibilitychange (app switcher, notification pull) and never blur.
+    const hidden = () => { if (document.hidden) interrupt(); };
     interrupt();
     window.addEventListener("blur", interrupt);
-    return () => { window.removeEventListener("blur", interrupt); window.clearTimeout(settleTimer.current); };
+    document.addEventListener("visibilitychange", hidden);
+    return () => {
+      window.removeEventListener("blur", interrupt);
+      document.removeEventListener("visibilitychange", hidden);
+      window.clearTimeout(settleTimer.current);
+    };
   }, [route]);
 
   const point = (e) => {
@@ -46,7 +53,9 @@ export default function useNavGesture(grid, route, select) {
   };
   return { preview, handlers: {
     onPointerDown(e) {
-      if (!e.isPrimary || e.button !== 0 || held.current) return;
+      // A new primary press always replaces an old gesture whose up/cancel never arrived.
+      if (!e.isPrimary || e.button !== 0) return;
+      held.current = null;
       ignoreClick.current = false;
       const tab = e.target.closest("[data-nav-slot]");
       if (!tab) return;

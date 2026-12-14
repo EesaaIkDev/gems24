@@ -1,4 +1,4 @@
-import React, { useRef } from "react";
+import React, { useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { haptic } from "@/lib/despia";
 import { GlassLayer } from "@/components/liquid-glass/glass-layer";
@@ -32,6 +32,8 @@ export default function BottomNav({ badge = 0 }) {
   const isActive = (to) => pathname === to || (to !== "/" && pathname.startsWith(to + "/"));
   const activeSlot = TABS.findIndex((tab) => !tab.raised && isActive(tab.to));
   const { preview, handlers } = useNavGesture(grid, key, select);
+  // The highlighted icon is the one under the moving capsule, reported by the selector itself.
+  const [shownSlot, setShownSlot] = useState(activeSlot);
   const click = (to) => (e) => { e.preventDefault(); select(to); };
 
   return (
@@ -41,10 +43,10 @@ export default function BottomNav({ badge = 0 }) {
         style={{ height: "calc(var(--tabbar-h) - 0.5rem)" }}>
         <GlassLayer material="tinted" tint={0.4} swell={false} />
         <div ref={grid} {...handlers} role="radiogroup" aria-label="Main sections" className="relative isolate grid h-full grid-cols-5">
-          <NavSelector target={{ activeSlot, preview, route: key }} />
+          <NavSelector target={{ activeSlot, preview, route: key }} onSlot={setShownSlot} />
           {TABS.map(({ to, raised, ...tab }, slot) => raised
             ? <NavAddLink key={to} active={isActive(to)} onClick={click(to)} />
-            : <NavTab key={to} {...tab} to={to} slot={slot} active={isActive(to)} highlighted={slot === (preview?.slot ?? activeSlot)}
+            : <NavTab key={to} {...tab} to={to} slot={slot} active={isActive(to)} highlighted={slot === shownSlot}
                 onClick={click(to)} badge={to === "/messages" ? badge : 0} />)}
         </div>
       </div>
