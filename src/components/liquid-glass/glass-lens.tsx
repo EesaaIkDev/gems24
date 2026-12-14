@@ -34,9 +34,15 @@ import { SPRINGS, clamp, getGlassEngine, lerp, stepSpring, surfaceColorOf, type 
 /** One option is designed 80 units tall; the optics are scaled to the slider's 120-unit lens. */
 const OPTION_UNITS = 80
 const OPTICS = (OPTION_UNITS * 1.35) / 120
-/** The lens swells while it travels: width +12 %, height +35 %. */
-const TRAVEL_W = 0.12
-const TRAVEL_H = 0.35
+/** The lens swells while it travels or is held: width +5 %, height +9 % — a subtle breathe, not a balloon. */
+const TRAVEL_W = 0.05
+const TRAVEL_H = 0.09
+/**
+ * Travel and drag springs tuned for a small nav capsule (stiffness ≈ 400, damping ≈ 30,
+ * mass ≈ 0.85 feel): quick to arrive, no visible overshoot, drag stays close to the finger.
+ */
+const SLIDE = { omega: 20, zeta: 0.82 }
+const DRAG = { omega: 30, zeta: 0.88 }
 
 /** An option's centre and size; `r` = its corner radius in px, null for a pill. */
 type Box = { x: number; y: number; w: number; h: number; r: number | null }
@@ -80,7 +86,7 @@ function paintOptions(back: CanvasRenderingContext2D, front: CanvasRenderingCont
     // Not a language tag: the default locale's rules apply.
   }
   const walk = (el: Element) => {
-    if (el instanceof HTMLCanvasElement || el.hasAttribute('data-glass-highlight')) return
+    if (el instanceof HTMLCanvasElement || el.hasAttribute('data-glass-highlight') || el.hasAttribute('data-glass-skip')) return
     const st = getComputedStyle(el)
     if (st.display === 'none' || st.visibility === 'hidden') return
     const r = el.getBoundingClientRect()
@@ -233,7 +239,7 @@ export function GlassLens({ value, disabled = false }: GlassLensProps) {
             goal = { x: clamp(dragX, Math.min(...xs), Math.max(...xs)), y: near.y, w: near.w, h: near.h, r: target.r }
           }
         }
-        const spring = dragX !== null ? SPRINGS.drag : SPRINGS.slide
+        const spring = dragX !== null ? DRAG : SLIDE
         const a = stepSpring(mx, goal.x, spring, dt)
         const b = stepSpring(my, goal.y, spring, dt)
         const c = stepSpring(mw, goal.w, spring, dt)
@@ -263,8 +269,14 @@ export function GlassLens({ value, disabled = false }: GlassLensProps) {
         // The optics follow the lens's own height, so they scale as it changes size.
         const unit = mh.x / OPTION_UNITS
         const swell = 1 + TRAVEL_H * p
-        const hx = (mw.x / 2) * (1 + TRAVEL_W * p)
-        const hy = (mh.x / 2) * swell
+        let hx = (mw.x / 2) * (1 + TRAVEL_W * p)
+        let hy = (mh.x / 2) * swell
+        // Drag stretch: the capsule elongates with pointer speed and relaxes on release.
+        if (dragX !== null) {
+          const stretch = clamp(Math.abs(mx.v) / 3200, 0, 0.16)
+          hx *= 1 + stretch
+          hy *= 1 - stretch * 0.4
+        }
         const bevel = lerp(OPTION_UNITS * 0.42, 62 * OPTICS, pc)
         const pill = target.r === null
         // The highlight's corners, growing with the glass; a pill stays a pill.
@@ -301,13 +313,16 @@ export function GlassLens({ value, disabled = false }: GlassLensProps) {
                 engine.wake()
               })
             },
-            refract: lerp(6, 37, pc) * OPTICS * lerp(0.06, 1, pc),
-            magnify: 0.12 * pc,
-            dispersion: 0.12 * pc,
-            blurCenter: lerp(0.35, 4, frost),
-            blurEdge: lerp(2.2, 4, frost),
+            refract: lerp(3, 15, pc) * OPTICS * lerp(0.06, 1, pc),
+            magnify: 0.05 * pc,
+            dispersion: 0.04 * pc,
+            blurCenter: lerp(0.2, 1.6, frost),
+            blurEdge: lerp(1.1, 2.6, frost),
             frost,
           },
+          // Restrained optics for a small nav capsule: quiet rim, no busy mirror,
+          // no caustic — the icons and labels must stay sharp.
+          tune: { mirror: 0.2, rim: 0.6, rimWidth: 0.7, fresnel: 0.5, inner: 0.6, reflection: 0.4, caustic: 0.3, frostEdge: 0.8 },
           cursorLight: true,
           pointerLight: true,
           // What the lens's rim mirrors while it travels (clear): the page around the options.

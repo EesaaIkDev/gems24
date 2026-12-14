@@ -66,7 +66,8 @@ export default function BottomNav({ badge = 0 }) {
                   onClick={(e) => onTab(e, to)}
                   aria-label="Add a gemstone listing"
                   aria-current={active ? "page" : undefined}
-                  className="glass-press flex flex-col items-center justify-end gap-1 pb-1.5"
+                  data-glass-skip=""
+                  className="glass-press relative z-40 flex flex-col items-center justify-end gap-1 pb-1.5"
                 >
                   <span className="glass-emerald -mt-5 flex h-12 w-12 items-center justify-center rounded-full">
                     <Plus className="h-6 w-6 text-primary-foreground" strokeWidth={2.25} aria-hidden="true" />
@@ -93,20 +94,20 @@ export default function BottomNav({ badge = 0 }) {
                   <span
                     aria-hidden="true"
                     data-glass-highlight=""
-                    className="pointer-events-none absolute left-1/2 top-1/2 h-9 w-9 -translate-x-1/2 -translate-y-1/2 rounded-full bg-transparent dark:bg-popover [[data-glass-moving]_&]:opacity-0"
+                    className="pointer-events-none absolute inset-x-1 inset-y-1 rounded-full bg-primary/10 ring-1 ring-inset ring-primary/15 dark:bg-primary/20 dark:ring-primary/30 [[data-glass-moving]_&]:opacity-0"
                   />
                 )}
                 <div className="relative z-20 flex h-6 w-6 items-center justify-center">
                   {/* Inactive icon */}
                   <span
-                    className={`absolute transition-all duration-200 ${active ? "opacity-0 scale-75" : "opacity-100 scale-100"}`}
+                    className={`absolute transition-all duration-500 ${active ? "opacity-0 scale-75" : "opacity-100 scale-100"}`}
                     aria-hidden={active}
                   >
                     <IconData.Inactive className="h-6 w-6 text-muted-foreground" />
                   </span>
                   {/* Active icon */}
                   <span
-                    className={`absolute transition-all duration-200 ${active ? "opacity-100 scale-100" : "opacity-0 scale-75"}`}
+                    className={`absolute transition-all duration-500 ${active ? "opacity-100 scale-100" : "opacity-0 scale-75"}`}
                     aria-hidden={!active}
                   >
                     <IconData.Active className="h-6 w-6" />
@@ -117,7 +118,7 @@ export default function BottomNav({ badge = 0 }) {
                     </span>
                   )}
                 </div>
-                <span className={`relative text-[0.6875rem] font-medium leading-none transition-colors ${active ? "text-foreground" : "text-muted-foreground"}`}>
+                <span className={`relative text-[0.6875rem] font-medium leading-none transition-colors duration-500 ${active ? "text-foreground" : "text-muted-foreground"} [[data-glass-traveling]_&]:text-muted-foreground`}>
                   {label}
                 </span>
               </Link>
