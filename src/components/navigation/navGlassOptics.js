@@ -1,4 +1,5 @@
 import { drawDom } from "@/components/liquid-glass/dom-snapshot";
+import { glassDiag, pushGlassError } from "@/components/navigation/navGlassDiagnostics";
 
 const MAX_REFRACTION = 7;
 const MAX_MAGNIFY = 0.035;
@@ -24,7 +25,11 @@ export default function navGlassOptics(engine, layer, canvas, geometry) {
     step: () => false,
     lens() {
       const { width, height, x, w, h, radius, depth, route } = geometry.current;
-      if (depth <= 0 || width < 2 || height < 2) { canvas.style.opacity = "0"; return null; }
+      glassDiag.lensCalls++;
+      glassDiag.depth = depth || 0;
+      glassDiag.refract = MAX_REFRACTION * (depth || 0);
+      glassDiag.magnify = MAX_MAGNIFY * (depth || 0);
+      if (depth <= 0 || width < 2 || height < 2) { glassDiag.lensIdle++; glassDiag.opacity = 0; canvas.style.opacity = "0"; return null; }
       const box = layer.getBoundingClientRect();
       const styles = window.getComputedStyle(layer);
       const background = styles.getPropertyValue("--background").trim();
@@ -54,7 +59,26 @@ export default function navGlassOptics(engine, layer, canvas, geometry) {
             back.fillStyle = `oklch(${background})`;
             back.fillRect(0, 0, width, height);
             const page = document.getElementById("app-scroll");
-            if (page) drawDom(back, page, { origin: box, region: box });
+            const started = performance.now();
+            try {
+              if (page) drawDom(back, page, { origin: box, region: box });
+            } catch (error) {
+              pushGlassError(`capture: ${error.message}`);
+            }
+            glassDiag.paints++;
+            glassDiag.paintMs = performance.now() - started;
+            if (!page) glassDiag.capture = "no page element";
+            else if (glassDiag.enabled) {
+              // Read back a strip: a tainted canvas throws, a blank capture has no variation.
+              try {
+                const px = back.getImageData(0, Math.floor(height / 2), Math.max(1, Math.floor(width)), 1).data;
+                let min = 255, max = 0;
+                for (let i = 0; i < px.length; i += 4) { const v = px[i] + px[i + 1] + px[i + 2]; min = Math.min(min, v); max = Math.max(max, v); }
+                glassDiag.capture = max - min > 24 ? "ok (page content captured)" : "ok but flat (only background colour)";
+              } catch {
+                glassDiag.capture = "TAINTED (cross-origin image)";
+              }
+            }
             back.globalAlpha = FROST_VEIL;
             back.fillStyle = `oklch(${frost})`;
             back.fillRect(0, 0, width, height);
@@ -63,8 +87,12 @@ export default function navGlassOptics(engine, layer, canvas, geometry) {
         },
       };
     },
-    drawn() { canvas.style.opacity = String(geometry.current.depth * MAX_OPTICAL_OPACITY); },
-    lost() { canvas.style.opacity = "0"; },
+    drawn() {
+      glassDiag.draws++;
+      glassDiag.opacity = geometry.current.depth * MAX_OPTICAL_OPACITY;
+      canvas.style.opacity = String(glassDiag.opacity);
+    },
+    lost() { glassDiag.lost = true; canvas.style.opacity = "0"; },
   };
   engine.add(view);
   return view;

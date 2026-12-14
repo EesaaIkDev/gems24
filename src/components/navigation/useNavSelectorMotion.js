@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { getGlassEngine, stepSpring } from "@/components/liquid-glass/engine";
 import navGlassOptics from "@/components/navigation/navGlassOptics";
+import { glassDiag, watchGlassErrors } from "@/components/navigation/navGlassDiagnostics";
 
 // One spring carries the centre; the shape is derived from its velocity, so stretch, lead and
 // squash change continuously with the finger and pass smoothly through zero when it reverses.
@@ -25,8 +26,11 @@ export default function useNavSelectorMotion(layer, tint, canvas, target, onSlot
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     const state = Object.fromEntries(["c", "w", ...Object.keys(rates)].map((key) => [key, { x: 0, v: 0 }]));
     const geometry = { current: {} };
+    watchGlassErrors();
     const engine = getGlassEngine();
     const view = engine && navGlassOptics(engine, root, optical, geometry);
+    glassDiag.engine = Boolean(engine);
+    glassDiag.gpu = Boolean(view);
     let gpu = Boolean(view), initialized = false, frame = 0, dimensions, prevWidth = 0, shown = null;
     // The tab under the capsule's centre; the Add slot belongs to whichever side it is heading to.
     const slotAt = (x, col, goal) => {
@@ -38,6 +42,9 @@ export default function useNavSelectorMotion(layer, tint, canvas, target, onSlot
     function step(dt, immediate = reduced.matches) {
       const { activeSlot, preview, route } = desired.current;
       const { width, height } = dimensions;
+      glassDiag.steps++;
+      glassDiag.gpu = gpu;
+      glassDiag.state = !preview ? "idle" : preview.settling ? "settling" : preview.dragging ? "dragging" : "pressing";
       if (!width || !height) { initialized = false; optical.style.opacity = "0"; return false; }
       const col = width / 5;
       const live = preview && !preview.settling;

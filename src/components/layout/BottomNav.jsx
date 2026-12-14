@@ -7,6 +7,7 @@ import NavAddLink from "@/components/navigation/NavAddLink";
 import NavSelector from "@/components/navigation/NavSelector";
 import NavTab from "@/components/navigation/NavTab";
 import useNavGesture from "@/components/navigation/useNavGesture";
+import GlassDiagnostics from "@/components/navigation/GlassDiagnostics";
 
 const TABS = [
   { to: "/", label: "Home", icons: NavIcons.Home },
@@ -50,6 +51,7 @@ export default function BottomNav({ badge = 0 }) {
                 onClick={click(to)} badge={to === "/messages" ? badge : 0} />)}
         </div>
       </div>
+      <GlassDiagnostics />
     </nav>
   );
 }
