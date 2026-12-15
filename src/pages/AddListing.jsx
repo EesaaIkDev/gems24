@@ -1,26 +1,47 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Field, FieldLabel } from "@ui-sdk/react/field";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import PhotoUploader from "@/components/listings/PhotoUploader";
-import StepShell from "@/components/listings/StepShell";
+import { ChevronLeft, X, FileText, ChevronRight } from "lucide-react";
+import { GlassSelect } from "@/components/liquid-glass/glass-select";
+import { GlassInput } from "@/components/liquid-glass/glass-input";
+import { GlassButton } from "@/components/liquid-glass/glass-button";
+import {
+  GlassAccordion,
+  GlassAccordionContent,
+  GlassAccordionItem,
+  GlassAccordionList,
+  GlassAccordionTrigger,
+} from "@/components/liquid-glass/glass-accordion";
+import {
+  GlassDialog,
+  GlassDialogClose,
+  GlassDialogContent,
+  GlassDialogDescription,
+  GlassDialogFooter,
+  GlassDialogTitle,
+} from "@/components/liquid-glass/glass-dialog";
+import PhotoStudio from "@/components/listings/PhotoStudio";
+import ListingPreview from "@/components/listings/ListingPreview";
+import CertificateSection from "@/components/listings/CertificateSection";
 import Spinner from "@/components/common/Spinner";
 import SignInPrompt from "@/components/common/SignInPrompt";
 import useCurrentTrader from "@/hooks/useCurrentTrader";
 import usePopularDefaults from "@/hooks/usePopularDefaults";
+import useMediaItems from "@/hooks/useMediaItems";
 import LimitChoice from "@/components/subscription/LimitChoice";
 import { GEM_TYPES, TREATMENTS, cap, isBusiness } from "@/lib/gems";
 import { effectiveLimit } from "@/lib/referral";
 import { heldLevel, isVerified } from "@/lib/verification";
 import { createRecord } from "@/lib/offlineSync";
 import { haptic } from "@/lib/despia";
-import useOnline from "@/hooks/useOnline";
+import { photoFileError, uploadPhotoFile } from "@/lib/photoFile";
+import { certFileError, certSummary, uploadCertificateFile, LABORATORIES } from "@/lib/certificates";
+import { readListingDraft, saveListingDraft, clearListingDraft } from "@/lib/listingDraft";
+import { getListingPrefs, recordListingPrefs } from "@/lib/listingPrefs";
 
 const EMPTY = {
-  photos: [],
   gemstone_type: "sapphire",
   weight_carats: "",
   color: "",
@@ -30,25 +51,150 @@ const EMPTY = {
   status: "available",
 };
 
-const TOTAL = 2;
+const STAGE_NAMES = ["Photography", "Details", "Review"];
+
+const typeOptions = GEM_TYPES.map((g) => ({ value: g, label: cap(g) }));
+const treatmentOptions = TREATMENTS.map((t) => ({ value: t, label: cap(t) }));
+const statusOptions = [
+  { value: "available", label: "Available" },
+  { value: "reserved", label: "Reserved" },
+];
+
+const weightValid = (v) => parseFloat(v) > 0;
+
+function draftHasContent(d) {
+  if (!d) return false;
+  if ((d.photoItems || []).length || (d.certItems || []).length) return true;
+  const f = d.form || {};
+  return Object.keys(EMPTY).some((k) => {
+    const v = f[k];
+    if (v == null || v === "") return false;
+    return v !== EMPTY[k];
+  });
+}
+
+function FieldLabelled({ label, children }) {
+  return (
+    <Field>
+      <FieldLabel className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+        {label}
+      </FieldLabel>
+      {children}
+    </Field>
+  );
+}
 
 export default function AddListing() {
   const navigate = useNavigate();
   const { user, trader, loading } = useCurrentTrader();
   const popular = usePopularDefaults();
-  const online = useOnline();
-  const [step, setStep] = useState(0);
+
+  const photos = useMediaItems({ validate: photoFileError, upload: uploadPhotoFile });
+  const certs = useMediaItems({ validate: certFileError, upload: uploadCertificateFile });
+
+  const [stage, setStage] = useState(0);
   const [form, setForm] = useState(EMPTY);
   const [saving, setSaving] = useState(false);
+  const [publishError, setPublishError] = useState("");
   const [activeCount, setActiveCount] = useState(null);
+
+  // Draft lifecycle: check once, then autosave.
+  const [draftChecked, setDraftChecked] = useState(false);
+  const [draftReady, setDraftReady] = useState(false);
+  const [isFresh, setIsFresh] = useState(false);
+  const [pendingDraft, setPendingDraft] = useState(null);
+  const [draftPrompt, setDraftPrompt] = useState(false);
+  const [leaveOpen, setLeaveOpen] = useState(false);
+  const [draftStatus, setDraftStatus] = useState("idle"); // idle|saving|saved|error
+  const [prefs, setPrefs] = useState({ origins: [], labs: [] });
+
+  useEffect(() => {
+    if (user?.id) setPrefs(getListingPrefs(user.id));
+  }, [user?.id]);
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
-  // Smart defaults: open on the type and treatment traders list most often.
+  /* ------------------------------ draft restore ----------------------------- */
   useEffect(() => {
-    if (!popular) return;
+    if (!user?.id || draftChecked) return;
+    setDraftChecked(true);
+    readListingDraft(user.id).then((d) => {
+      if (draftHasContent(d)) {
+        setPendingDraft(d);
+        setDraftPrompt(true);
+      } else {
+        setIsFresh(true);
+        setDraftReady(true);
+      }
+    });
+  }, [user?.id, draftChecked]);
+
+  const applyDraft = () => {
+    const d = pendingDraft;
+    setPendingDraft(null);
+    setDraftPrompt(false);
+    if (d) {
+      setForm({ ...EMPTY, ...(d.form || {}) });
+      setStage(Math.min(Math.max(d.stage || 0, 0), 2));
+      photos.restore(d.photoItems);
+      certs.restore(d.certItems);
+    }
+    setDraftReady(true);
+  };
+
+  const startFresh = () => {
+    setPendingDraft(null);
+    setDraftPrompt(false);
+    if (user?.id) clearListingDraft(user.id);
+    setIsFresh(true);
+    setDraftReady(true);
+  };
+
+  /* -------------------------------- autosave -------------------------------- */
+  useEffect(() => {
+    if (!draftReady || !user?.id) return;
+    const photoSnap = photos.snapshot();
+    const certSnap = certs.snapshot();
+    setDraftStatus("saving");
+    const t = setTimeout(() => {
+      saveListingDraft(user.id, {
+        stage,
+        form,
+        photoItems: photoSnap,
+        certItems: certSnap,
+      }).then((ok) => setDraftStatus(ok ? "saved" : "error"));
+    }, 700);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftReady, user?.id, stage, form, photos.snapshot, certs.snapshot]);
+
+  // Flush the draft when the page hides or unloads.
+  useEffect(() => {
+    if (!draftReady || !user?.id) return;
+    const flush = () => {
+      saveListingDraft(user.id, {
+        stage,
+        form,
+        photoItems: photos.snapshot(),
+        certItems: certs.snapshot(),
+      });
+    };
+    const onVis = () => document.visibilityState === "hidden" && flush();
+    document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("pagehide", flush);
+    return () => {
+      document.removeEventListener("visibilitychange", onVis);
+      window.removeEventListener("pagehide", flush);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftReady, user?.id, stage, form, photos.snapshot, certs.snapshot]);
+
+  /* --------------------------- smart defaults ------------------------------- */
+  // Only for brand-new listings — never overwrite a resumed draft.
+  useEffect(() => {
+    if (!popular || !isFresh) return;
     setForm((f) => ({ ...f, gemstone_type: popular.gemstone_type, treatment: popular.treatment }));
-  }, [popular]);
+  }, [popular, isFresh]);
 
   useEffect(() => {
     if (!trader?.id) return;
@@ -57,29 +203,127 @@ export default function AddListing() {
     );
   }, [trader?.id]);
 
-  const publish = async () => {
-    haptic("heavy");
-    setSaving(true);
-    // Optimistic: saved locally now, pushed to Base44 by the outbox.
-    const listing = await createRecord("Listing", {
-      ...form,
-      weight_carats: Number(form.weight_carats),
-      trader_id: trader.id,
-      trader_name: (isBusiness(trader) && (trader.business_name || trader.legal_business_name)) || trader.full_name,
-      trader_country: trader.country || "",
-      trader_tier: trader.subscription_tier || "none",
-      trader_verified: isVerified(trader),
-      trader_verified_level: heldLevel(trader),
-    });
-    haptic("success");
-    // A row created offline has no server id yet — send them to their listings.
-    navigate(String(listing.id).startsWith("local-") ? "/profile" : `/listing/${listing.id}`, {
-      replace: true,
-    });
+  /* --------------------------------- derived -------------------------------- */
+  const coverUrl = photos.ready[0]?.url || null;
+  const readyCerts = certs.ready;
+  const failedCerts = certs.errored;
+  const failedPhotos = photos.errored;
+  const hasContent =
+    photos.count > 0 ||
+    certs.count > 0 ||
+    Object.keys(EMPTY).some((k) => form[k] !== EMPTY[k]);
+
+  const requirements = [
+    { key: "photo", label: "Photo", done: photos.ready.length > 0 },
+    { key: "type", label: "Type", done: !!form.gemstone_type },
+    { key: "weight", label: "Weight", done: weightValid(form.weight_carats) },
+    { key: "treatment", label: "Treatment", done: !!form.treatment },
+  ];
+  const doneCount = requirements.filter((r) => r.done).length;
+  const progress = Math.round((doneCount / requirements.length) * 100);
+
+  const canLeaveStage0 = photos.count > 0;
+  const canLeaveStage1 = weightValid(form.weight_carats) && !!form.treatment;
+
+  /* --------------------------------- actions -------------------------------- */
+  const requestLeave = () => {
+    if (hasContent) setLeaveOpen(true);
+    else navigate(-1);
   };
 
-  const back = () => (step === 0 ? navigate(-1) : setStep(step - 1));
+  const scrollTop = () => document.getElementById("app-scroll")?.scrollTo({ top: 0 });
 
+  const next = () => {
+    haptic("light");
+    setStage((s) => Math.min(s + 1, 2));
+    setPublishError("");
+    scrollTop();
+  };
+
+  const back = () => {
+    if (stage > 0) {
+      haptic("light");
+      setStage((s) => s - 1);
+      setPublishError("");
+      scrollTop();
+      return;
+    }
+    requestLeave();
+  };
+
+  const publish = async () => {
+    if (saving) return;
+    if (photos.hasPending || certs.hasPending) {
+      setPublishError("Some uploads are still finishing — give them a moment.");
+      haptic("warning");
+      return;
+    }
+    if (failedCerts.length) {
+      setPublishError("A certificate failed to upload. Retry it or remove it before publishing.");
+      haptic("warning");
+      setStage(1);
+      return;
+    }
+    const photoUrls = photos.ready.map((it) => it.url);
+    if (!photoUrls.length) {
+      setPublishError("Add at least one photo before publishing.");
+      haptic("warning");
+      setStage(0);
+      return;
+    }
+    if (!weightValid(form.weight_carats) || !form.treatment) {
+      setPublishError("Complete the required stone details before publishing.");
+      haptic("warning");
+      setStage(1);
+      return;
+    }
+
+    haptic("heavy");
+    setSaving(true);
+    setPublishError("");
+    try {
+      const certificates = readyCerts.map((it) =>
+        certSummary({
+          file_url: it.url,
+          file_name: it.name,
+          mime_type: it.type,
+          file_size: it.size,
+          lab: it.meta?.lab === "Other" ? it.meta?.lab_name || "Other" : it.meta?.lab || "",
+          report_number: it.meta?.report_number || "",
+          report_date: it.meta?.report_date || "",
+        })
+      );
+      const listing = await createRecord("Listing", {
+        ...form,
+        weight_carats: Number(form.weight_carats),
+        photos: photoUrls,
+        certificates,
+        trader_id: trader.id,
+        trader_name:
+          (isBusiness(trader) && (trader.business_name || trader.legal_business_name)) ||
+          trader.full_name,
+        trader_country: trader.country || "",
+        trader_tier: trader.subscription_tier || "none",
+        trader_verified: isVerified(trader),
+        trader_verified_level: heldLevel(trader),
+      });
+      await clearListingDraft(user.id);
+      recordListingPrefs(user.id, {
+        origin: form.origin,
+        labs: certificates.map((c) => c.lab).filter((l) => l && l !== "Other"),
+      });
+      haptic("success");
+      navigate(String(listing.id).startsWith("local-") ? "/profile" : `/listing/${listing.id}`, {
+        replace: true,
+      });
+    } catch (e) {
+      setPublishError(e?.message || "Couldn't publish — your draft is saved, try again.");
+      haptic("error");
+      setSaving(false);
+    }
+  };
+
+  /* --------------------------------- render --------------------------------- */
   if (loading) return <Spinner />;
   if (!user) return <SignInPrompt title="Log in to add a listing" />;
   if (!trader) return <SignInPrompt title="Create your trader profile first" cta="Get started" to="/onboarding" />;
@@ -93,97 +337,368 @@ export default function AddListing() {
         showLogin={false}
       />
     );
-  
-  // Decide from the plan first, so accounts without a slot never see the photo picker.
+
   const limit = effectiveLimit(trader);
   if (limit <= 0) return <LimitChoice trader={trader} active={0} limit={0} />;
   if (activeCount === null) return <Spinner />;
   if (activeCount >= limit)
     return <LimitChoice trader={trader} active={activeCount} limit={limit} />;
 
-  if (step === 0)
-    return (
-      <StepShell
-        step={0}
-        total={TOTAL}
-        title="Add photos"
-        hint="Clear, well-lit shots get the most attention. The first photo leads your post."
-        onBack={back}
-        onNext={() => setStep(1)}
-        nextDisabled={form.photos.length === 0}
-        nextLabel={form.photos.length ? "Next" : "Add a photo to continue"}
-      >
-        <PhotoUploader photos={form.photos} onChange={(p) => set("photos", p)} />
-      </StepShell>
-    );
+  const draftLabel =
+    draftStatus === "saving"
+      ? "Saving…"
+      : draftStatus === "saved"
+      ? "Draft saved"
+      : draftStatus === "error"
+      ? "Couldn't save"
+      : "";
+
+  const nextLabel =
+    stage === 0
+      ? canLeaveStage0
+        ? "Continue"
+        : "Add a photo to continue"
+      : stage === 1
+      ? canLeaveStage1
+        ? "Review listing"
+        : "Add carat weight to continue"
+      : saving
+      ? "Publishing…"
+      : "Publish listing";
+
+  const nextDisabled =
+    (stage === 0 && !canLeaveStage0) ||
+    (stage === 1 && !canLeaveStage1) ||
+    (stage === 2 && (saving || photos.hasPending || certs.hasPending || failedCerts.length > 0));
+
+  const onNext = stage === 2 ? publish : next;
+
+  // Labs this trader has used before float to the top of the picker —
+  // suggestions only; the seller still chooses per certificate.
+  const recentLabs = (prefs.labs || []).filter((l) => LABORATORIES.includes(l));
+  const labOptions = [...recentLabs, ...LABORATORIES.filter((l) => !recentLabs.includes(l))];
+
+  const optionalSummary = [
+    form.origin && `Origin: ${form.origin}`,
+    form.description && "Description added",
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
-      <StepShell
-        step={1}
-        total={TOTAL}
-        title="Stone details"
-        hint="Prices are never shown publicly — traders network with you instead."
-        onBack={back}
-        onNext={publish}
-        nextDisabled={!form.weight_carats || !form.treatment || saving}
-        nextLabel={saving ? "Publishing…" : "Publish listing"}
-      >
-        <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-1.5">
-            <Label>Gemstone type</Label>
-            <Select value={form.gemstone_type} onValueChange={(v) => set("gemstone_type", v)}>
-              <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {GEM_TYPES.map((g) => (
-                  <SelectItem key={g} value={g}>{cap(g)}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+    <div className="listing-enter -mx-4 flex min-h-full flex-col px-4 sm:-mx-6 sm:px-6">
+      {/* ------------------------------- header -------------------------------- */}
+      <header className="pt-1">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={back}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-foreground/80 transition-colors hover:bg-secondary"
+            aria-label={stage > 0 ? "Back" : "Close"}
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-[17px] font-bold leading-tight">New listing</h1>
+            <p className="text-[11px] text-muted-foreground">
+              {STAGE_NAMES[stage]} · step {stage + 1} of 3
+            </p>
           </div>
-          <div className="space-y-1.5">
-            <Label>Weight (carats)</Label>
-            <Input
-              type="number"
-              step="0.01"
-              value={form.weight_carats}
-              onChange={(e) => set("weight_carats", e.target.value)}
-              className="h-11"
+          <span className="w-16 text-right text-[10px] font-medium text-muted-foreground" aria-live="polite">
+            {draftLabel}
+          </span>
+          <button
+            type="button"
+            onClick={requestLeave}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-foreground/80 transition-colors hover:bg-secondary"
+            aria-label="Close listing editor"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        {/* progress: real required-field completion */}
+        <div className="mt-3 flex items-center gap-3">
+          <div
+            className="h-1.5 flex-1 overflow-hidden rounded-full bg-secondary"
+            role="progressbar"
+            aria-valuenow={progress}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label="Listing completion"
+          >
+            <div
+              className="h-full rounded-full bg-primary transition-[width] duration-500 ease-out"
+              style={{ width: `${progress}%` }}
             />
           </div>
-          <div className="space-y-1.5">
-            <Label>Colour</Label>
-            <Input value={form.color} onChange={(e) => set("color", e.target.value)} className="h-11" placeholder="Royal blue" />
-          </div>
-          <div className="space-y-1.5">
-            <Label>Treatment</Label>
-            <Select value={form.treatment} onValueChange={(v) => set("treatment", v)}>
-              <SelectTrigger className="h-11"><SelectValue placeholder="Select" /></SelectTrigger>
-              <SelectContent>
-                {TREATMENTS.map((t) => (
-                  <SelectItem key={t} value={t}>{cap(t)}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <div className="flex shrink-0 gap-1" aria-hidden="true">
+            {requirements.map((r, i) => (
+              <span
+                key={r.key}
+                className={`h-1.5 w-1.5 rounded-full transition-colors duration-300 ${
+                  r.done ? "bg-primary" : "bg-muted-foreground/25"
+                } ${i === stage ? "scale-125" : ""}`}
+              />
+            ))}
           </div>
         </div>
-        <div className="space-y-1.5">
-          <Label>Origin / provenance (optional)</Label>
-          <Input value={form.origin} onChange={(e) => set("origin", e.target.value)} className="h-11" placeholder="Ceylon, Sri Lanka" />
-        </div>
-        <div className="space-y-1.5">
-          <Label>Description (optional)</Label>
-          <Textarea rows={3} value={form.description} onChange={(e) => set("description", e.target.value)} />
-        </div>
-      <div className="space-y-1.5">
-        <Label>Status</Label>
-        <Select value={form.status} onValueChange={(v) => set("status", v)}>
-          <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="available">Available</SelectItem>
-            <SelectItem value="reserved">Reserved</SelectItem>
-          </SelectContent>
-        </Select>
+      </header>
+
+      {/* -------------------------------- stages -------------------------------- */}
+      <div className="flex-1 pb-32 pt-4">
+        {stage === 0 && <PhotoStudio media={photos} />}
+
+        {stage === 1 && (
+          <div key="details" className="listing-enter space-y-4">
+            <ListingPreview
+              photo={coverUrl}
+              form={form}
+              certCount={readyCerts.length}
+            />
+
+            <GlassSelect
+              label="Gemstone type"
+              options={typeOptions}
+              value={form.gemstone_type}
+              onValueChange={(v) => {
+                set("gemstone_type", v || EMPTY.gemstone_type);
+                haptic("light");
+              }}
+              className="w-full"
+            />
+
+            <div className="grid grid-cols-2 gap-3">
+              <FieldLabelled label="Weight (carats)">
+                <GlassInput
+                  value={form.weight_carats}
+                  onChange={(e) => set("weight_carats", e.target.value)}
+                  placeholder="0.00"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  aria-label="Weight in carats"
+                  className="w-full"
+                />
+              </FieldLabelled>
+              <FieldLabelled label="Colour">
+                <GlassInput
+                  value={form.color}
+                  onChange={(e) => set("color", e.target.value)}
+                  placeholder="Royal blue"
+                  autoComplete="off"
+                  aria-label="Colour"
+                  className="w-full"
+                />
+              </FieldLabelled>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <GlassSelect
+                label="Treatment"
+                options={treatmentOptions}
+                value={form.treatment}
+                onValueChange={(v) => {
+                  set("treatment", v || EMPTY.treatment);
+                  haptic("light");
+                }}
+                className="w-full"
+              />
+              <GlassSelect
+                label="Availability"
+                options={statusOptions}
+                value={form.status}
+                onValueChange={(v) => {
+                  set("status", v || "available");
+                  haptic("light");
+                }}
+                className="w-full"
+              />
+            </div>
+
+            {/* Optional details — collapsed keeps its values */}
+            <GlassAccordion variant="tiles" className="w-full">
+              <GlassAccordionList aria-label="Optional details" className="w-full">
+                <GlassAccordionItem value="optional">
+                  <GlassAccordionTrigger className="w-full justify-between">
+                    <span className="flex items-baseline gap-2">
+                      Additional details
+                      <span className="text-[11px] font-normal text-muted-foreground">
+                        · {optionalSummary || "Optional"}
+                      </span>
+                    </span>
+                  </GlassAccordionTrigger>
+                  <GlassAccordionContent>
+                    <div className="space-y-3">
+                      <FieldLabelled label="Origin / provenance">
+                        <GlassInput
+                          value={form.origin}
+                          onChange={(e) => set("origin", e.target.value)}
+                          placeholder="Ceylon, Sri Lanka"
+                          autoComplete="off"
+                          aria-label="Origin or provenance"
+                          className="w-full"
+                        />
+                      </FieldLabelled>
+                      {prefs.origins?.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {prefs.origins.slice(0, 3).map((o) => (
+                            <button
+                              key={o}
+                              type="button"
+                              onClick={() => {
+                                set("origin", o);
+                                haptic("light");
+                              }}
+                              className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-medium text-foreground/75"
+                            >
+                              {o}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      <FieldLabelled label="Description">
+                        <Textarea
+                          rows={3}
+                          value={form.description}
+                          onChange={(e) => set("description", e.target.value)}
+                          placeholder="Tell buyers about this stone — colour, clarity, character…"
+                          aria-label="Description"
+                          className="resize-none rounded-xl"
+                        />
+                      </FieldLabelled>
+                    </div>
+                  </GlassAccordionContent>
+                </GlassAccordionItem>
+              </GlassAccordionList>
+            </GlassAccordion>
+
+            <CertificateSection media={certs} labOptions={labOptions} />
+
+            <p className="px-1 text-[11px] leading-relaxed text-muted-foreground">
+              Prices are never shown publicly — traders network with you directly.
+            </p>
+          </div>
+        )}
+
+        {stage === 2 && (
+          <div key="review" className="listing-enter space-y-4">
+            <ListingPreview
+              photo={coverUrl}
+              form={form}
+              certCount={readyCerts.length}
+              large
+            />
+
+            {failedPhotos.length > 0 && (
+              <p className="rounded-xl bg-amber-500/10 px-3 py-2 text-[12px] font-medium text-amber-700 dark:text-amber-400">
+                {failedPhotos.length} photo{failedPhotos.length === 1 ? "" : "s"} failed to upload
+                and won&apos;t be included — go back to retry.
+              </p>
+            )}
+
+            {readyCerts.length > 0 && (
+              <div className="rounded-2xl border border-border bg-card p-3.5">
+                <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  <FileText className="h-3.5 w-3.5" /> Certificates attached ({readyCerts.length})
+                </p>
+                <ul className="mt-2 space-y-1.5">
+                  {readyCerts.map((it) => (
+                    <li key={it.id} className="truncate text-[13px] text-foreground/85">
+                      {it.name}
+                      {it.meta?.lab ? ` · ${it.meta.lab === "Other" ? it.meta.lab_name || "Other" : it.meta.lab}` : ""}
+                      {it.meta?.report_number ? ` · #${it.meta.report_number}` : ""}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-2 text-[11px] text-muted-foreground">Seller-provided — not independently verified.</p>
+              </div>
+            )}
+
+            <div className="flex gap-2">
+              <GlassButton className="flex-1" onClick={() => { setStage(0); haptic("light"); scrollTop(); }}>
+                Edit photos
+              </GlassButton>
+              <GlassButton className="flex-1" onClick={() => { setStage(1); haptic("light"); scrollTop(); }}>
+                Edit details
+              </GlassButton>
+            </div>
+          </div>
+        )}
       </div>
-    </StepShell>
+
+      {/* --------------------------- bottom action bar --------------------------- */}
+      <div
+        className="pointer-events-none fixed inset-x-0 z-30 px-4"
+        style={{ bottom: "calc(var(--safe-bottom) + 0.75rem)" }}
+      >
+        <div className="pointer-events-auto mx-auto max-w-md">
+          {(photos.hasPending || certs.hasPending) && (
+            <p className="mb-1.5 text-center text-[11px] font-medium text-muted-foreground">
+              Uploading in the background… you can keep editing.
+            </p>
+          )}
+          {publishError && (
+            <p className="mb-1.5 rounded-xl bg-destructive/10 px-3 py-1.5 text-center text-[12px] font-medium text-destructive">
+              {publishError}
+            </p>
+          )}
+          <div className="glass-frost rounded-full p-1.5">
+            <GlassButton
+              material="tinted" className="w-full bg-[#00a86b] text-white hover:bg-[#00935e]"
+              size="lg"
+              onClick={onNext}
+              disabled={nextDisabled}
+            >
+              {nextLabel}
+              {stage < 2 && <ChevronRight className="h-4 w-4" />}
+            </GlassButton>
+          </div>
+        </div>
+      </div>
+
+      {/* ------------------------------ dialogs --------------------------------- */}
+      <GlassDialog open={draftPrompt} onOpenChange={() => {}}>
+        <GlassDialogContent>
+          <GlassDialogTitle>Resume your draft?</GlassDialogTitle>
+          <GlassDialogDescription>
+            You have an unfinished listing saved on this device.
+          </GlassDialogDescription>
+          <GlassDialogFooter stack>
+            <GlassButton material="tinted" className="w-full bg-[#00a86b] text-white hover:bg-[#00935e]" onClick={applyDraft}>
+              Resume draft
+            </GlassButton>
+            <GlassButton className="w-full" onClick={startFresh}>
+              Start a new listing
+            </GlassButton>
+          </GlassDialogFooter>
+        </GlassDialogContent>
+      </GlassDialog>
+
+      <GlassDialog open={leaveOpen} onOpenChange={setLeaveOpen}>
+        <GlassDialogContent>
+          <GlassDialogTitle>Leave this listing?</GlassDialogTitle>
+          <GlassDialogDescription>
+            Your progress is saved automatically as a draft on this device.
+          </GlassDialogDescription>
+          <GlassDialogFooter stack>
+            <GlassDialogClose className="w-full">Keep editing</GlassDialogClose>
+            <GlassDialogClose variant="solid" className="w-full !bg-[#00a86b] !text-white hover:!bg-[#00935e]" onClick={() => navigate(-1)}>
+              Leave — draft saved
+            </GlassDialogClose>
+            <button
+              type="button"
+              className="w-full py-2 text-center text-[13px] font-medium text-destructive"
+              onClick={() => {
+                setLeaveOpen(false);
+                if (user?.id) clearListingDraft(user.id);
+                navigate(-1);
+              }}
+            >
+              Discard draft and close
+            </button>
+          </GlassDialogFooter>
+        </GlassDialogContent>
+      </GlassDialog>
+    </div>
   );
 }

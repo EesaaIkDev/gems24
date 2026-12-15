@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
-import { ArrowLeft, Gem, MapPin, User } from "lucide-react";
+import { ArrowLeft, ChevronRight, FileText, Gem, MapPin, User } from "lucide-react";
 import Spinner from "@/components/common/Spinner";
 import LoadError from "@/components/common/LoadError";
 import useLoader from "@/hooks/useLoader";
@@ -13,6 +13,7 @@ import BookmarkButton from "@/components/listings/BookmarkButton";
 import ListingMenu from "@/components/listings/ListingMenu";
 import useCurrentTrader from "@/hooks/useCurrentTrader";
 import { cap } from "@/lib/gems";
+import CertificateViewer from "@/components/listings/CertificateViewer";
 import { heldLevel, isVerified } from "@/lib/verification";
 import Seo from "@/components/seo/Seo";
 import { SITE, absolute, listingAlt, listingPath, listingTitle } from "@/lib/seo";
@@ -31,6 +32,7 @@ export default function ListingDetail() {
   const { id } = useParams();
   const { trader: viewer } = useCurrentTrader();
   const [active, setActive] = useState(0);
+  const [certIndex, setCertIndex] = useState(null);
 
   const { data, loading, error, reload } = useLoader(async () => {
     const l = await base44.entities.Listing.get(id);
@@ -45,6 +47,7 @@ export default function ListingDetail() {
   const { listing, owner } = data;
 
   const photos = listing.photos?.length ? listing.photos : [];
+  const certs = (listing.certificates || []).filter((c) => c?.file_url);
   const heading = listingTitle(listing);
   const canonical = absolute(listingPath(listing));
   // Only publicly stated stone attributes go into structured data — never the
@@ -176,6 +179,45 @@ export default function ListingDetail() {
           </div>
         )}
 
+        {certs.length > 0 && (
+          <div>
+            <h2 className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+              <FileText className="h-4 w-4" /> Certification
+            </h2>
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              Seller-provided reports — not independently verified by Gems24.
+            </p>
+            <ul className="mt-2.5 space-y-2">
+              {certs.map((c, i) => (
+                <li key={c.file_url || i}>
+                  <button
+                    type="button"
+                    onClick={() => setCertIndex(i)}
+                    className="flex w-full items-center gap-3 rounded-xl border border-border bg-card p-3 text-left transition-colors hover:border-primary/40"
+                  >
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-secondary">
+                      <FileText className="h-5 w-5 text-muted-foreground" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13px] font-semibold">
+                        {c.file_name || "Certificate"}
+                      </span>
+                      <span className="block truncate text-[11px] text-muted-foreground">
+                        {[c.lab, c.report_number && `#${c.report_number}`, c.report_date]
+                          .filter(Boolean)
+                          .join(" · ") || "Certificate attached"}
+                      </span>
+                    </span>
+                    <span className="flex shrink-0 items-center gap-1 text-[11px] font-semibold text-primary">
+                      View <ChevronRight className="h-3.5 w-3.5" />
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         {owner && (
           <Link
             to={`/trader/${owner.id}`}
@@ -229,6 +271,8 @@ export default function ListingDetail() {
           </div>
         </div>
       )}
+
+      <CertificateViewer certs={certs} index={certIndex} onClose={() => setCertIndex(null)} onNavigate={setCertIndex} />
     </div>
   );
 }

@@ -1,6 +1,8 @@
 import { toast } from "@/components/ui/use-toast";
+import { base44 } from "@/api/base44Client";
 
 const MAX_MB = 15;
+export const PHOTO_MAX_BYTES = MAX_MB * 1024 * 1024;
 const EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
 /**
@@ -19,4 +21,19 @@ export function toPhotoFile(file) {
     return null;
   }
   return new File([file], `photo.${ext}`, { type: file.type });
+}
+
+/** Validation message for the listing studio, or null when acceptable. */
+export function photoFileError(file) {
+  if (!file) return "No file selected.";
+  if (!EXT[file.type]) return "Only JPG, PNG or WebP photos can be uploaded.";
+  if (file.size > PHOTO_MAX_BYTES) return `Photo is too large — maximum ${MAX_MB} MB.`;
+  return null;
+}
+
+/** Upload a photo, renamed to a server-accepted extension. Returns the file URL. */
+export async function uploadPhotoFile(file) {
+  const safe = toPhotoFile(file) || file;
+  const { file_url } = await base44.integrations.Core.UploadFile({ file: safe });
+  return file_url;
 }

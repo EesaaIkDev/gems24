@@ -65,6 +65,9 @@ export default function ListingEditor() {
     setSaving(true);
     const payload = {
       photos: form.photos,
+      // Certificates are managed in the creation flow; pass them through so
+      // editing other fields never drops attached reports.
+      certificates: form.certificates || [],
       gemstone_type: form.gemstone_type,
       weight_carats: Number(form.weight_carats),
       color: form.color,

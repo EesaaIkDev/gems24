@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { Image } from "@/components/ui/image";
-import { BadgeCheck, Gem, ShieldQuestion } from "lucide-react";
+import { BadgeCheck, FileText, Gem, ShieldQuestion } from "lucide-react";
 import BookmarkButton from "./BookmarkButton";
 import { cap } from "@/lib/gems";
 import { listingAlt, listingPath } from "@/lib/seo";
@@ -52,6 +52,12 @@ export default function ListingCard({ listing }) {
           </span>
           {listing.color && <span className={`${pill} bg-secondary text-foreground`}>{listing.color}</span>}
           {listing.origin && <span className={`${pill} bg-secondary text-foreground`} title="Origin">{listing.origin}</span>}
+          {listing.certificates?.length > 0 && (
+            <span className={`${pill} flex items-center gap-1 bg-secondary text-foreground`} title="Certificate attached">
+              <FileText className="h-3 w-3" aria-hidden="true" />
+              Certificate
+            </span>
+          )}
         </div>
         <div className="mt-auto flex min-w-0 items-center gap-1 border-t border-border pt-2 text-[11px] text-muted-foreground">
           {listing.trader_verified ? (
