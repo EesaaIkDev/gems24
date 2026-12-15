@@ -47,7 +47,7 @@ export default function ListingDetail() {
   const { listing, owner } = data;
 
   const photos = listing.photos?.length ? listing.photos : [];
-  const certs = (listing.certificates || []).filter((c) => c?.file_url);
+  const certs = (listing.certificates || []).filter((c) => c?.file_uri);
   const heading = listingTitle(listing);
   const canonical = absolute(listingPath(listing));
   // Only publicly stated stone attributes go into structured data — never the
@@ -189,7 +189,7 @@ export default function ListingDetail() {
             </p>
             <ul className="mt-2.5 space-y-2">
               {certs.map((c, i) => (
-                <li key={c.file_url || i}>
+                <li key={c.file_uri || i}>
                   <button
                     type="button"
                     onClick={() => setCertIndex(i)}
@@ -272,7 +272,7 @@ export default function ListingDetail() {
         </div>
       )}
 
-      <CertificateViewer certs={certs} index={certIndex} onClose={() => setCertIndex(null)} onNavigate={setCertIndex} />
+      <CertificateViewer certs={certs} index={certIndex} listingId={id} onClose={() => setCertIndex(null)} onNavigate={setCertIndex} />
     </div>
   );
 }

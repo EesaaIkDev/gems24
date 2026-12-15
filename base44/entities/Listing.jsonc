@@ -94,8 +94,9 @@
       "items": {
         "type": "object",
         "properties": {
-          "file_url": {
-            "type": "string"
+          "file_uri": {
+            "type": "string",
+            "description": "Private-storage URI (private/...). Never a public URL — viewing goes through the certFileUrl function."
           },
           "file_name": {
             "type": "string"

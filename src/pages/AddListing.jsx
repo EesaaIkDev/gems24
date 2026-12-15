@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Field, FieldLabel } from "@ui-sdk/react/field";
@@ -37,7 +37,7 @@ import { heldLevel, isVerified } from "@/lib/verification";
 import { createRecord } from "@/lib/offlineSync";
 import { haptic } from "@/lib/despia";
 import { photoFileError, uploadPhotoFile } from "@/lib/photoFile";
-import { certFileError, certSummary, uploadCertificateFile, LABORATORIES } from "@/lib/certificates";
+import { certFileError, certsPayload, uploadCertificateFile, LABORATORIES } from "@/lib/certificates";
 import { readListingDraft, saveListingDraft, clearListingDraft } from "@/lib/listingDraft";
 import { getListingPrefs, recordListingPrefs } from "@/lib/listingPrefs";
 
@@ -107,9 +107,31 @@ export default function AddListing() {
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [draftStatus, setDraftStatus] = useState("idle"); // idle|saving|saved|error
   const [prefs, setPrefs] = useState({ origins: [], labs: [] });
+  const publishingRef = useRef(false);
+  const prevUserId = useRef(undefined);
 
   useEffect(() => {
     if (user?.id) setPrefs(getListingPrefs(user.id));
+  }, [user?.id]);
+
+  // Account switched mid-session: never carry one trader's draft, uploads or
+  // form state into another account's session.
+  useEffect(() => {
+    if (prevUserId.current && prevUserId.current !== user?.id) {
+      photos.clearAll();
+      certs.clearAll();
+      setForm(EMPTY);
+      setStage(0);
+      setPendingDraft(null);
+      setDraftPrompt(false);
+      setLeaveOpen(false);
+      setDraftChecked(false);
+      setDraftReady(false);
+      setIsFresh(false);
+      setPrefs({ origins: [], labs: [] });
+    }
+    prevUserId.current = user?.id;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
@@ -252,13 +274,24 @@ export default function AddListing() {
   };
 
   const publish = async () => {
-    if (saving) return;
+    // Synchronous ref guard: two taps in the same frame can't both pass.
+    if (saving || publishingRef.current) return;
     if (photos.hasPending || certs.hasPending) {
       setPublishError("Some uploads are still finishing — give them a moment.");
       haptic("warning");
       return;
     }
-    if (failedCerts.length) {
+    // Failed uploads are never silently dropped: the trader must retry or
+    // remove each one before the listing can go out.
+    if (photos.errored.length) {
+      setPublishError(
+        `${photos.errored.length} photo${photos.errored.length === 1 ? "" : "s"} failed to upload. Retry or remove ${photos.errored.length === 1 ? "it" : "them"} before publishing.`
+      );
+      haptic("warning");
+      setStage(0);
+      return;
+    }
+    if (certs.errored.length) {
       setPublishError("A certificate failed to upload. Retry it or remove it before publishing.");
       haptic("warning");
       setStage(1);
@@ -278,21 +311,12 @@ export default function AddListing() {
       return;
     }
 
+    publishingRef.current = true;
     haptic("heavy");
     setSaving(true);
     setPublishError("");
     try {
-      const certificates = readyCerts.map((it) =>
-        certSummary({
-          file_url: it.url,
-          file_name: it.name,
-          mime_type: it.type,
-          file_size: it.size,
-          lab: it.meta?.lab === "Other" ? it.meta?.lab_name || "Other" : it.meta?.lab || "",
-          report_number: it.meta?.report_number || "",
-          report_date: it.meta?.report_date || "",
-        })
-      );
+      const certificates = certsPayload(readyCerts);
       const listing = await createRecord("Listing", {
         ...form,
         weight_carats: Number(form.weight_carats),
@@ -317,6 +341,8 @@ export default function AddListing() {
         replace: true,
       });
     } catch (e) {
+      // Draft is untouched — the trader can fix and retry.
+      publishingRef.current = false;
       setPublishError(e?.message || "Couldn't publish — your draft is saved, try again.");
       haptic("error");
       setSaving(false);
@@ -369,7 +395,7 @@ export default function AddListing() {
   const nextDisabled =
     (stage === 0 && !canLeaveStage0) ||
     (stage === 1 && !canLeaveStage1) ||
-    (stage === 2 && (saving || photos.hasPending || certs.hasPending || failedCerts.length > 0));
+    (stage === 2 && (saving || photos.hasPending || certs.hasPending || photos.errored.length > 0 || failedCerts.length > 0));
 
   const onNext = stage === 2 ? publish : next;
 
@@ -590,9 +616,9 @@ export default function AddListing() {
             />
 
             {failedPhotos.length > 0 && (
-              <p className="rounded-xl bg-amber-500/10 px-3 py-2 text-[12px] font-medium text-amber-700 dark:text-amber-400">
-                {failedPhotos.length} photo{failedPhotos.length === 1 ? "" : "s"} failed to upload
-                and won&apos;t be included — go back to retry.
+              <p className="rounded-xl bg-destructive/10 px-3 py-2 text-[12px] font-medium text-destructive">
+                {failedPhotos.length} photo{failedPhotos.length === 1 ? "" : "s"} failed to upload —
+                retry or remove {failedPhotos.length === 1 ? "it" : "them"} before publishing.
               </p>
             )}
 

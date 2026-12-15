@@ -188,6 +188,15 @@ export default function useMediaItems({ validate, upload }) {
     setItems((list) => list.filter((it) => !it.meta?.transient));
   }, []);
 
+  const clearAll = useCallback(() => {
+    setItems((list) => {
+      list.forEach((it) => {
+        if (it.preview?.startsWith("blob:")) URL.revokeObjectURL(it.preview);
+      });
+      return [];
+    });
+  }, []);
+
   // Revoke any remaining object URLs on unmount.
   useEffect(() => {
     return () => {
@@ -274,6 +283,7 @@ export default function useMediaItems({ validate, upload }) {
     moveId,
     patch,
     clearTransient,
+    clearAll,
     snapshot,
     restore,
     ready,

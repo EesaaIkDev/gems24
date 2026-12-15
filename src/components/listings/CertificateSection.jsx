@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Image } from "@/components/ui/image";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { FileText, ImagePlus, Camera, Loader2, RefreshCw, X } from "lucide-react";
+import { FileText, ImagePlus, Camera, Loader2, RefreshCw, Eye, X } from "lucide-react";
 import {
   GlassAccordion,
   GlassAccordionContent,
@@ -12,11 +12,13 @@ import {
 import { GlassInput } from "@/components/liquid-glass/glass-input";
 import { haptic } from "@/lib/despia";
 import { useToast } from "@/components/ui/use-toast";
+import CertificateViewer from "@/components/listings/CertificateViewer";
 import {
   CERT_ACCEPT,
   CERT_MAX_COUNT,
   CERT_MAX_MB,
   LABORATORIES,
+  certDisplay,
   certFileError,
   certKind,
 } from "@/lib/certificates";
@@ -26,7 +28,11 @@ const fmtSize = (bytes) =>
 
 function CertThumb({ item }) {
   const kind = certKind(item.type, item.name);
-  if (kind && kind !== "pdf" && item.preview) {
+  // Only local blobs and resolved http(s) URLs are displayable — a private
+  // file_uri is a storage key, not a fetchable URL, so documents show an icon.
+  const previewable =
+    kind && kind !== "pdf" && item.preview && /^(blob:|https?:)/.test(item.preview);
+  if (previewable) {
     return <Image src={item.preview} alt={item.name} className="h-12 w-12 rounded-lg object-cover" />;
   }
   return (
@@ -36,7 +42,7 @@ function CertThumb({ item }) {
   );
 }
 
-function CertRow({ item, labOptions, onPatch, onRetry, onRemove, onReplace }) {
+function CertRow({ item, labOptions, onPatch, onRetry, onRemove, onReplace, onView }) {
   const meta = item.meta || {};
   const lab = meta.lab || "";
   const isOther = lab === "Other";
@@ -135,13 +141,22 @@ function CertRow({ item, labOptions, onPatch, onRetry, onRemove, onReplace }) {
       )}
 
       {ready && (
-        <button
-          type="button"
-          onClick={() => onReplace(item.id)}
-          className="mt-2 text-[11px] font-medium text-primary"
-        >
-          Replace file
-        </button>
+        <div className="mt-2 flex items-center gap-3">
+          <button
+            type="button"
+            onClick={onView}
+            className="flex items-center gap-1 text-[11px] font-semibold text-primary"
+          >
+            <Eye className="h-3.5 w-3.5" /> View
+          </button>
+          <button
+            type="button"
+            onClick={() => onReplace(item.id)}
+            className="text-[11px] font-medium text-muted-foreground"
+          >
+            Replace file
+          </button>
+        </div>
       )}
     </div>
   );
@@ -151,13 +166,14 @@ function CertRow({ item, labOptions, onPatch, onRetry, onRemove, onReplace }) {
  * "Gemstone certification" — optional seller-provided lab reports.
  * `media` is a useMediaItems instance; metadata lives on item.meta.
  */
-export default function CertificateSection({ media, labOptions = LABORATORIES }) {
+export default function CertificateSection({ media, labOptions = LABORATORIES, listingId }) {
   const { items, addFiles, retry, remove, replace, patch, clearTransient } = media;
   const { toast } = useToast();
   const fileRef = useRef(null);
   const cameraRef = useRef(null);
   const replaceRef = useRef(null);
   const [replaceId, setReplaceId] = useState(null);
+  const [viewIndex, setViewIndex] = useState(null);
 
   // Surface validation rejections once, then clear them.
   useEffect(() => {
@@ -169,7 +185,8 @@ export default function CertificateSection({ media, labOptions = LABORATORIES })
   }, [items, toast, clearTransient]);
 
   const certs = items.filter((it) => !it.meta?.transient);
-  const readyCount = certs.filter((it) => it.status === "ready").length;
+  const readyCerts = certs.filter((it) => it.status === "ready" && it.url);
+  const viewCerts = readyCerts.map(certDisplay);
   const full = certs.length >= CERT_MAX_COUNT;
 
   const summary =
@@ -231,6 +248,13 @@ export default function CertificateSection({ media, labOptions = LABORATORIES })
                   onRetry={retry}
                   onRemove={remove}
                   onReplace={onReplace}
+                  onView={() => {
+                    const vi = viewCerts.findIndex((c) => c.file_uri === it.url);
+                    if (vi >= 0) {
+                      setViewIndex(vi);
+                      haptic("light");
+                    }
+                  }}
                 />
               ))}
 
@@ -287,6 +311,14 @@ export default function CertificateSection({ media, labOptions = LABORATORIES })
         accept={CERT_ACCEPT}
         className="hidden"
         onChange={(e) => onFiles(e, true)}
+      />
+
+      <CertificateViewer
+        certs={viewCerts}
+        index={viewIndex}
+        listingId={listingId}
+        onClose={() => setViewIndex(null)}
+        onNavigate={setViewIndex}
       />
     </GlassAccordion>
   );
