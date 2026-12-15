@@ -26,7 +26,7 @@ import {
   certToMeta,
   uploadCertificateFile,
 } from "@/lib/certificates";
-import { getListingPrefs } from "@/lib/listingPrefs";
+import { getListingPrefs, recordListingPrefs } from "@/lib/listingPrefs";
 
 const EMPTY = {
   photos: [],
@@ -108,11 +108,12 @@ export default function ListingEditor() {
     haptic("heavy");
     setError("");
     setSaving(true);
+    const certificates = certsPayload(certs.ready);
     const payload = {
       photos: form.photos,
       // Ready certificate items → stored metadata; removed items are dropped,
       // untouched ones are preserved exactly.
-      certificates: certsPayload(certs.ready),
+      certificates,
       gemstone_type: form.gemstone_type,
       weight_carats: Number(form.weight_carats),
       color: form.color,
@@ -130,6 +131,10 @@ export default function ListingEditor() {
     // Optimistic write — queued in the outbox when the network is unavailable.
     if (id) await updateRecord("Listing", id, payload);
     else await createRecord("Listing", payload);
+    recordListingPrefs(user.id, {
+      origin: form.origin,
+      labs: certificates.map((c) => c.lab).filter((l) => l && l !== "Other"),
+    });
     haptic("success");
     navigate("/profile", { replace: true });
   };
