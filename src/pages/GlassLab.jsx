@@ -35,11 +35,35 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const GREEN = "#00a86b";
 const GREEN_SWEEP = ["#065f46", "#00a86b", "#34d399", "#d1fae5"];
 
+// One crashed component must not blank the whole playground: each section is isolated.
+class SectionBoundary extends React.Component {
+  state = { error: null };
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+  render() {
+    if (this.state.error) {
+      return (
+        <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-600 dark:text-red-300">
+          <p className="font-medium">This component crashed.</p>
+          <p className="mt-1 font-mono text-xs opacity-80">{String(this.state.error)}</p>
+          <button type="button" className="mt-2 text-xs font-semibold underline" onClick={() => this.setState({ error: null })}>
+            Try again
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 function Section({ title, children }) {
   return (
     <section className="mt-8">
       <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{title}</h2>
-      <div className="mt-3 rounded-2xl border border-border bg-card/60 p-4 dark:border-white/10">{children}</div>
+      <div className="mt-3 rounded-2xl border border-border bg-card/60 p-4 dark:border-white/10">
+        <SectionBoundary>{children}</SectionBoundary>
+      </div>
     </section>
   );
 }
@@ -138,17 +162,18 @@ function DialogDemo() {
           className="flex flex-col gap-4"
           onSubmit={(event) => setName(String(new FormData(event.currentTarget).get("name")).trim())}
         >
-          <input
+          <GlassInput
+            size="lg"
             name="name"
             aria-label="Board name"
             defaultValue={name}
             required
             autoComplete="off"
-            className="-mx-2 h-12 rounded-full bg-current/10 px-5 outline-none placeholder:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="w-full"
           />
           <GlassDialogFooter>
             <GlassDialogClose>Cancel</GlassDialogClose>
-            <GlassDialogClose type="submit" variant="solid">
+            <GlassDialogClose type="submit" className="!bg-[#00a86b] text-white hover:!bg-[#00935e]">
               Save
             </GlassDialogClose>
           </GlassDialogFooter>
@@ -170,7 +195,9 @@ const pillars = [
 function AccordionDemo() {
   return (
     <GlassAccordion className="flex h-[30rem] max-w-xl items-center gap-4 px-2 sm:gap-6">
-      <div className="flex flex-col gap-5">
+      {/* The stepper column is hidden on phones: it would squeeze the list below the
+          expanded card's max width and push it off-screen horizontally. */}
+      <div className="hidden flex-col gap-5 sm:flex">
         <GlassAccordionPrevious aria-label="Previous pillar" />
         <GlassAccordionNext aria-label="Next pillar" />
       </div>

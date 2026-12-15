@@ -284,6 +284,16 @@
   .dark .glass-emerald {
     box-shadow: inset 0 1px 0 oklch(var(--glass-edge));
   }
+  /* iOS autofill paints an opaque yellow box inside fields; refill it with the page surface
+     and keep the themed text colour. Scoped to glass hosts so plain inputs are untouched. */
+  [data-glass-host] input:-webkit-autofill,
+  [data-glass-host] input:-webkit-autofill:hover,
+  [data-glass-host] input:-webkit-autofill:focus {
+    -webkit-text-fill-color: oklch(var(--foreground));
+    -webkit-box-shadow: 0 0 0 1000px oklch(var(--background) / 0.82) inset;
+    transition: background-color 9999s ease-in-out 0s;
+  }
+
   /* No backdrop blur available: fall back to solid, readable surfaces. */
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     .glass-frost, .glass-clear { background-color: oklch(var(--popover)); }

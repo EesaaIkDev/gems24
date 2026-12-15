@@ -133,6 +133,13 @@ export const INPUT_ERROR = {
   leave: { y: -20, scale: 1.4, blur: 12, ms: 300, ease: 'cubic-bezier(0,0,.58,1)' },
 }
 
+// `linear()` throws a TypeError in element.animate() where the browser lacks it (Safari < 17.2),
+// which takes the whole React tree down with it. Feature-detect once — the same check UI SDK's
+// sheet effects make — and fall back to a springy bezier that overshoots like the curve does.
+const SUPPORTS_LINEAR =
+  typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('animation-timing-function', 'linear(0, 1)')
+const EASING_FALLBACK = 'cubic-bezier(0.34, 1.4, 0.64, 1)'
+
 /**
  * motion's spring for `bounce` and `visualDuration`, as Web Animations take it: a `linear()` curve
  * and the time it takes to settle. Stiffness (2π / (1.2 × visualDuration))², damping
@@ -146,6 +153,7 @@ function springCurve({ bounce, visualDuration }: { bounce: number; visualDuratio
   const left = (t: number) => Math.exp(-zeta * omega * t) * (Math.cos(damped * t) + ((zeta * omega) / damped) * Math.sin(damped * t))
   // Settled once what is left of the way is under a thousandth, for good.
   const seconds = Math.log(1000 * Math.hypot(1, (zeta * omega) / damped)) / (zeta * omega)
+  if (!SUPPORTS_LINEAR) return { ms: Math.round(seconds * 1000), easing: EASING_FALLBACK }
   const steps = 48
   const points = Array.from({ length: steps + 1 }, (_, i) => (i === steps ? 1 : 1 - left((seconds * i) / steps)).toFixed(4))
   return { ms: Math.round(seconds * 1000), easing: `linear(${points.join(', ')})` }
