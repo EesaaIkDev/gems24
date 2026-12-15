@@ -2503,7 +2503,7 @@ function createEngine(): GlassEngine | null {
     const pool: Melt[] = []
     const showing = new Set<GlassView>()
     for (const v of views) {
-      if (v.button !== true || !v.visible) continue
+      if (v.button !== true || !v.visible || hostOf(v)?.hasAttribute('data-glass-solo')) continue
       showing.add(v)
       let m = lensOf.get(v)
       if (m === undefined) lensOf.set(v, (m = v.lens(false)))
