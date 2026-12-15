@@ -55,17 +55,22 @@ export default function VerificationCard({ trader, onVerified }) {
     load();
   }, [load, trader.verified, trader.verified_level, trader.account_type]);
 
-  // Returning from Shufti (or coming back to the app): refresh until the result lands.
+  // Waiting on a decision: refresh when the user's Verification row changes,
+  // on returning to the app, and as a slow fallback until the result lands.
   useEffect(() => {
     if (!isAwaitingDecision(state?.status)) return;
     const refresh = () => document.visibilityState === "visible" && (load(), onVerified?.());
-    const t = setInterval(refresh, 15000);
+    const unsubscribe = base44.entities.Verification.subscribe((event) => {
+      if (event.data?.trader_id === trader.id) refresh();
+    });
+    const t = setInterval(refresh, 60000);
     document.addEventListener("visibilitychange", refresh);
     return () => {
+      unsubscribe();
       clearInterval(t);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [state?.status, load, onVerified]);
+  }, [state?.status, load, onVerified, trader.id]);
 
   // React only to a real pending → decision transition seen in this session:
   // celebrate an approval, buzz an error on a decline.
