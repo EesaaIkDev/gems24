@@ -13,7 +13,8 @@ const VIEWING_MS = 5 * 60 * 1000;
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
-    const { message_id } = await req.json();
+    const { message_id } = await req.json().catch(() => ({}));
+    if (!message_id) return Response.json({ error: "message_id is required" }, { status: 400 });
     const msg = (await base44.asServiceRole.entities.Message.filter({ id: String(message_id || "") }))?.[0];
     if (!msg) return Response.json({ error: "Not found" }, { status: 404 });
     if (msg.push_sent) return Response.json({ ok: true, skipped: "already sent" });
@@ -29,7 +30,8 @@ export default async function (req) {
     const viewing = t?.active_conversation_id === msg.conversation_id &&
       t?.active_at && Date.now() - new Date(t.active_at).getTime() < VIEWING_MS;
     if (viewing) return Response.json({ ok: true, skipped: "recipient viewing chat" });
-    const text = msg.text.length > 140 ? msg.text.slice(0, 137) + "..." : msg.text;
+    const body = msg.text || "Sent a photo";
+    const text = body.length > 140 ? body.slice(0, 137) + "..." : body;
     const result = await sendPushNotification(recipient.userId, `New message from ${sender.name}`, text, {
       type: "chat",
       senderId: msg.sender_id,

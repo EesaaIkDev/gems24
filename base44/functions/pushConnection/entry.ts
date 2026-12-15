@@ -6,7 +6,8 @@ import { sendPushNotification, userIdForTrader } from "../../shared/onesignal.ts
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
-    const { connection_id } = await req.json();
+    const { connection_id } = await req.json().catch(() => ({}));
+    if (!connection_id) return Response.json({ error: "connection_id is required" }, { status: 400 });
     const c = (await base44.asServiceRole.entities.Connection.filter({ id: String(connection_id || "") }))?.[0];
     if (!c) return Response.json({ error: "Not found" }, { status: 404 });
     if (c.pushed_status === c.status || !["pending", "accepted"].includes(c.status)) {

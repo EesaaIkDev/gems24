@@ -10,6 +10,7 @@ export default async function (req: Request): Promise<Response> {
   try {
     const base44 = createClientFromRequest(req);
     const { trader_id } = await req.json().catch(() => ({}));
+    if (!trader_id) return Response.json({ error: 'trader_id is required' }, { status: 400 });
     const trader = (
       await base44.asServiceRole.entities.Trader.filter({ id: String(trader_id || '') })
     )?.[0];

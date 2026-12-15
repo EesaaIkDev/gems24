@@ -16,6 +16,7 @@ export default async function (req: Request): Promise<Response> {
   try {
     const base44 = createClientFromRequest(req);
     const { listing_id, event_type } = await req.json().catch(() => ({}));
+    if (!listing_id) return Response.json({ error: 'listing_id is required' }, { status: 400 });
     const listing = (
       await base44.asServiceRole.entities.Listing.filter({ id: String(listing_id || '') })
     )?.[0];

@@ -21,7 +21,7 @@ export default async function (req: Request): Promise<Response> {
   try {
     const base44 = createClientFromRequest(req);
 
-    const user = await base44.auth.me();
+    const user = await base44.auth.me().catch((e: any) => (e?.status === 401 || e?.response?.status === 401 ? null : Promise.reject(e)));
     if (!user?.email) {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
