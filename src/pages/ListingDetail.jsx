@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
-import { ArrowLeft, ChevronRight, FileText, Gem, MapPin, User } from "lucide-react";
+import { ArrowLeft, ChevronRight, FileText, Gem, MapPin, User, X } from "lucide-react";
 import Spinner from "@/components/common/Spinner";
 import LoadError from "@/components/common/LoadError";
 import useLoader from "@/hooks/useLoader";
@@ -35,6 +35,7 @@ export default function ListingDetail() {
   const { isAuthenticated } = useAuth();
   const [active, setActive] = useState(0);
   const [certIndex, setCertIndex] = useState(null);
+  const [barHidden, setBarHidden] = useState(false);
 
   const { data, loading, error, reload } = useLoader(async () => {
     const l = await base44.entities.Listing.get(id);
@@ -254,12 +255,20 @@ export default function ListingDetail() {
       </div>
       </div>
 
-      {owner && (viewer ? viewer.id !== owner.id : !isAuthenticated) && (
+      {owner && !barHidden && (viewer ? viewer.id !== owner.id : !isAuthenticated) && (
         <div
           className="fixed inset-x-0 z-30 px-3"
           style={{ bottom: "calc(var(--safe-bottom) + var(--tabbar-h) + 0.75rem)" }}
         >
-          <div className="glass-frost mx-auto max-w-md rounded-full p-1.5">
+          <div className="glass-frost relative mx-auto max-w-md rounded-full p-1.5">
+            <button
+              type="button"
+              onClick={() => setBarHidden(true)}
+              aria-label="Hide"
+              className="absolute -right-1 -top-2 z-10 flex h-7 w-7 items-center justify-center rounded-full border border-border bg-popover text-foreground/80 shadow-float"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
             <NetworkButton
               viewerId={viewer?.id}
               other={owner}
