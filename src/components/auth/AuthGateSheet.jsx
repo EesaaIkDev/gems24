@@ -10,8 +10,8 @@ import { haptic } from "@/lib/despia";
 
 const COPY = {
   add: {
-    title: "Sign in to list your gemstones",
-    body: "Listings are published from trader accounts. Sign in, or create one in a minute.",
+    title: "Create a trader account to publish",
+    body: "Your listing is saved on this device. Sign in or create a trader account, then choose a plan to publish it.",
   },
   network: {
     title: "Sign in to network with traders",

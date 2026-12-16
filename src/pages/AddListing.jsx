@@ -35,6 +35,7 @@ import usePopularDefaults from "@/hooks/usePopularDefaults";
 import useMediaItems from "@/hooks/useMediaItems";
 import useKeyboardFieldScroll from "@/hooks/useKeyboardFieldScroll";
 import { markResumeListing } from "@/lib/resumeListing";
+import { openAuthGate } from "@/lib/authGate";
 import { GEM_TYPES, TREATMENTS, cap, isBusiness } from "@/lib/gems";
 import { effectiveLimit } from "@/lib/referral";
 import { heldLevel, isVerified } from "@/lib/verification";
@@ -73,6 +74,9 @@ const newPublishKey = () =>
     ? crypto.randomUUID()
     : `p-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
+// Guests can't upload yet: the file waits on the device until they sign in.
+const holdUpload = () => new Promise(() => {});
+
 function draftHasContent(d) {
   if (!d) return false;
   if ((d.photoItems || []).length || (d.certItems || []).length) return true;
@@ -86,9 +90,13 @@ export default function AddListing() {
   const navigate = useNavigate();
   const { user, trader, loading, synced } = useCurrentTrader();
   const popular = usePopularDefaults();
+  // Guests can build a whole listing; files stay on this device (in the draft)
+  // and upload once they've signed in and come back.
+  const isGuest = !loading && !user;
+  const draftUid = user?.id || "anon";
 
-  const photos = useMediaItems({ validate: photoFileError, upload: uploadPhotoFile });
-  const certs = useMediaItems({ validate: certFileError, upload: uploadCertificateFile });
+  const photos = useMediaItems({ validate: photoFileError, upload: isGuest ? holdUpload : uploadPhotoFile });
+  const certs = useMediaItems({ validate: certFileError, upload: isGuest ? holdUpload : uploadCertificateFile });
 
   const [stage, setStage] = useState(0);
   const [form, setForm] = useState(EMPTY);
@@ -145,9 +153,20 @@ export default function AddListing() {
 
   /* ------------------------------ draft restore ----------------------------- */
   useEffect(() => {
-    if (!user?.id || draftChecked) return;
+    if (loading || draftChecked) return;
     setDraftChecked(true);
-    readListingDraft(user.id).then((d) => {
+    (async () => {
+      let d = await readListingDraft(draftUid);
+      // A listing started as a guest moves into the new account.
+      if (user?.id && !draftHasContent(d)) {
+        const guestDraft = await readListingDraft("anon");
+        if (draftHasContent(guestDraft)) {
+          d = guestDraft;
+          clearListingDraft("anon");
+        }
+      }
+      return d;
+    })().then((d) => {
       if (draftHasContent(d)) {
         setPendingDraft(d);
         setDraftPrompt(true);
@@ -156,7 +175,7 @@ export default function AddListing() {
         setDraftReady(true);
       }
     });
-  }, [user?.id, draftChecked]);
+  }, [loading, draftUid, draftChecked]);
 
   const applyDraft = () => {
     const d = pendingDraft;
@@ -178,19 +197,19 @@ export default function AddListing() {
     setDraftPrompt(false);
     setPublishKey(null);
     setPublishStatus("idle");
-    if (user?.id) clearListingDraft(user.id);
+    clearListingDraft(draftUid);
     setIsFresh(true);
     setDraftReady(true);
   };
 
   /* -------------------------------- autosave -------------------------------- */
   useEffect(() => {
-    if (!draftReady || !user?.id) return;
+    if (!draftReady) return;
     const photoSnap = photos.snapshot();
     const certSnap = certs.snapshot();
     setDraftStatus("saving");
     const t = setTimeout(() => {
-      saveListingDraft(user.id, {
+      saveListingDraft(draftUid, {
         stage,
         form,
         publishKey,
@@ -200,13 +219,13 @@ export default function AddListing() {
     }, 700);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draftReady, user?.id, stage, form, publishKey, photos.snapshot, certs.snapshot]);
+  }, [draftReady, draftUid, stage, form, publishKey, photos.snapshot, certs.snapshot]);
 
   // Flush the draft when the page hides or unloads.
   useEffect(() => {
-    if (!draftReady || !user?.id) return;
+    if (!draftReady) return;
     const flush = () => {
-      saveListingDraft(user.id, {
+      saveListingDraft(draftUid, {
         stage,
         form,
         publishKey,
@@ -222,7 +241,7 @@ export default function AddListing() {
       window.removeEventListener("pagehide", flush);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draftReady, user?.id, stage, form, publishKey, photos.snapshot, certs.snapshot]);
+  }, [draftReady, draftUid, stage, form, publishKey, photos.snapshot, certs.snapshot]);
 
   /* --------------------------- smart defaults ------------------------------- */
   // Only for brand-new listings — never overwrite a resumed draft.
@@ -239,7 +258,8 @@ export default function AddListing() {
   }, [trader?.id]);
 
   /* --------------------------------- derived -------------------------------- */
-  const coverUrl = photos.ready[0]?.url || null;
+  // Local preview until uploaded, so guests see their cover photo too.
+  const coverUrl = photos.items.find((it) => !it.meta?.transient && it.preview)?.preview || null;
   const readyCerts = certs.ready;
   const failedCerts = certs.errored;
   const failedPhotos = photos.errored;
@@ -353,7 +373,7 @@ export default function AddListing() {
       );
       // Stop autosave first so a pending save can't bring the draft back.
       setDraftReady(false);
-      await clearListingDraft(user.id);
+      await clearListingDraft(draftUid);
       recordListingPrefs(user.id, {
         origin: form.origin,
         labs: certificates.map((c) => c.lab).filter((l) => l && l !== "Other"),
@@ -376,18 +396,7 @@ export default function AddListing() {
   if (loading) return <Spinner />;
   // The tab bar is hidden on this screen, so every prompt needs its own way out.
   const goBack = () => (window.history.length > 1 ? navigate(-1) : navigate("/"));
-  if (!user) return <SignInPrompt title="Log in to add a listing" onBack={goBack} />;
-  if (!trader)
-    return (
-      <SignInPrompt
-        title="Create your trader profile first"
-        cta="Get started"
-        to="/onboarding"
-        showLogin={false}
-        onBack={goBack}
-      />
-    );
-  if (trader.account_type === "buyer")
+  if (trader?.account_type === "buyer")
     return (
       <SignInPrompt
         onBack={goBack}
@@ -405,17 +414,30 @@ export default function AddListing() {
   const limitKnown = synced && activeCount !== null;
   const atLimit = limitKnown && activeCount >= limit;
 
-  const saveAndUpgrade = async () => {
-    haptic("light");
-    await saveListingDraft(user.id, {
+  const saveDraftNow = () =>
+    saveListingDraft(draftUid, {
       stage: 2,
       form,
       publishKey,
       photoItems: photos.snapshot(),
       certItems: certs.snapshot(),
     });
+
+  const saveAndUpgrade = async () => {
+    haptic("light");
+    await saveDraftNow();
     markResumeListing();
     navigate("/subscription");
+  };
+
+  // No trader account yet: save the draft, then sign up (or finish the trader
+  // profile) and come back here to pick a plan and publish.
+  const needsAccount = !trader;
+  const saveAndCreateAccount = async () => {
+    haptic("light");
+    await saveDraftNow();
+    if (!user) openAuthGate({ intent: "add", returnTo: "/add" });
+    else navigate("/onboarding?type=trader&returnTo=%2Fadd");
   };
 
   const draftLabel =
@@ -653,7 +675,9 @@ export default function AddListing() {
         <div className="pointer-events-auto mx-auto max-w-md">
           {(photos.hasPending || certs.hasPending) && (
             <p className="mb-1.5 text-center text-[11px] font-medium text-muted-foreground">
-              Uploading in the background… you can keep editing.
+              {isGuest
+                ? "Your files stay on this device and upload once you sign in."
+                : "Uploading in the background… you can keep editing."}
             </p>
           )}
           {publishError && (
@@ -661,7 +685,23 @@ export default function AddListing() {
               {publishError}
             </p>
           )}
-          {stage === 2 && atLimit ? (
+          {stage === 2 && needsAccount ? (
+            <>
+              <p className="mb-1.5 text-center text-[11px] font-medium text-muted-foreground">
+                Your listing is saved. Create a trader account and choose a plan to publish it.
+              </p>
+              <GlassButton
+                material="tinted"
+                className="w-full bg-[#00a86b] text-white hover:bg-[#00935e]"
+                size="lg"
+                onClick={saveAndCreateAccount}
+                disabled={photos.errored.length > 0 || failedCerts.length > 0}
+              >
+                Create trader account to publish
+                <ChevronRight className="h-4 w-4" />
+              </GlassButton>
+            </>
+          ) : stage === 2 && atLimit ? (
             <>
               <p className="mb-1.5 text-center text-[11px] font-medium text-muted-foreground">
                 {limit > 0
@@ -750,7 +790,7 @@ export default function AddListing() {
               className="w-full py-2 text-center text-[13px] font-medium text-destructive"
               onClick={() => {
                 setLeaveOpen(false);
-                if (user?.id) clearListingDraft(user.id);
+                clearListingDraft(draftUid);
                 navigate(-1);
               }}
             >
