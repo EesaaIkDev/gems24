@@ -12,6 +12,7 @@ import NetworkButton from "@/components/chat/NetworkButton";
 import BookmarkButton from "@/components/listings/BookmarkButton";
 import ListingMenu from "@/components/listings/ListingMenu";
 import useCurrentTrader from "@/hooks/useCurrentTrader";
+import { useAuth } from "@/lib/AuthContext";
 import { cap } from "@/lib/gems";
 import CertificateViewer from "@/components/listings/CertificateViewer";
 import { heldLevel, isVerified } from "@/lib/verification";
@@ -31,6 +32,7 @@ function Spec({ label, value }) {
 export default function ListingDetail() {
   const { id } = useParams();
   const { trader: viewer } = useCurrentTrader();
+  const { isAuthenticated } = useAuth();
   const [active, setActive] = useState(0);
   const [certIndex, setCertIndex] = useState(null);
 
@@ -252,14 +254,14 @@ export default function ListingDetail() {
       </div>
       </div>
 
-      {viewer && owner && viewer.id !== owner.id && (
+      {owner && (viewer ? viewer.id !== owner.id : !isAuthenticated) && (
         <div
           className="fixed inset-x-0 z-30 px-3"
           style={{ bottom: "calc(var(--safe-bottom) + var(--tabbar-h) + 0.75rem)" }}
         >
           <div className="glass-frost mx-auto max-w-md rounded-full p-1.5">
             <NetworkButton
-              viewerId={viewer.id}
+              viewerId={viewer?.id}
               other={owner}
               context={{
                 label: `${listing.weight_carats} ct ${cap(listing.gemstone_type)}`,

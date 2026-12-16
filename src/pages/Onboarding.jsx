@@ -8,6 +8,7 @@ import Spinner from "@/components/common/Spinner";
 import AttributionStep from "@/components/referral/AttributionStep";
 import SignupStep from "@/components/traders/SignupStep";
 import { LOGO_URL } from "@/lib/gems";
+import { safeReturnTo } from "@/lib/authReturnTo";
 import {
   clearPendingReferralCode,
   newTraderReferralFields,
@@ -15,6 +16,15 @@ import {
 } from "@/lib/referral";
 
 const DRAFT_KEY = "gems24_profile_draft";
+
+// Arriving from the guest sign-in sheet: account type already chosen there.
+const typeParam = new URLSearchParams(window.location.search).get("type");
+const PRESET_TYPE = ["buyer", "trader"].includes(typeParam) ? typeParam : null;
+// Where to go once the profile exists: the screen the guest was heading to.
+const doneDestination = () => {
+  const dest = safeReturnTo();
+  return dest === "/" ? "/profile" : dest;
+};
 
 const readDraft = () => {
   try {
@@ -29,7 +39,7 @@ export default function Onboarding() {
   const [user, setUser] = useState(null);
   const [checking, setChecking] = useState(true);
   const [draft, setDraft] = useState(null);
-  const [accountType, setAccountType] = useState(null);
+  const [accountType, setAccountType] = useState(PRESET_TYPE);
   const [traderKind, setTraderKind] = useState(null);
   const [saving, setSaving] = useState(false);
   const [attribution, setAttribution] = useState(null);
@@ -47,7 +57,7 @@ export default function Onboarding() {
       const saved = readDraft();
       if (saved) {
         setDraft(saved);
-        setAccountType(saved.account_type || null);
+        setAccountType(PRESET_TYPE || saved.account_type || null);
         setTraderKind(saved.trader_kind || null);
         if (saved.signup_source)
           setAttribution({ source: saved.signup_source, code: saved.referral_code_entered || "" });
@@ -56,7 +66,7 @@ export default function Onboarding() {
         const rows = await base44.entities.Trader.filter({ user_email: me.email });
         if (rows[0]) {
           localStorage.removeItem(DRAFT_KEY);
-          return navigate("/profile", { replace: true });
+          return navigate(doneDestination(), { replace: true });
         }
       }
       setChecking(false);
@@ -82,7 +92,8 @@ export default function Onboarding() {
     }
     setSaving(true);
     await createProfile(data, user.email);
-    navigate("/profile", { replace: true });
+    // Hard redirect so the cached profile reloads with the new account.
+    window.location.href = doneDestination();
   };
 
   const createProfile = async (data, email) => {
@@ -107,7 +118,7 @@ export default function Onboarding() {
   const finishSignup = async (email) => {
     setSaving(true);
     await createProfile(pendingProfile, email);
-    window.location.href = "/profile";
+    window.location.href = doneDestination();
   };
 
   if (checking) return <Spinner />;

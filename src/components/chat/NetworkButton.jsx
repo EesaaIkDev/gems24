@@ -11,6 +11,8 @@ import {
   networkWith,
 } from "@/lib/network";
 import { haptic } from "@/lib/despia";
+import { useAuth } from "@/lib/AuthContext";
+import { openAuthGate } from "@/lib/authGate";
 
 /**
  * Request-and-accept network button. Tapping it sends a request that the other
@@ -19,6 +21,7 @@ import { haptic } from "@/lib/despia";
  */
 export default function NetworkButton({ viewerId, other, connection, context, className = "", size }) {
   const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
   const [conn, setConn] = useState(connection ?? null);
   const [busy, setBusy] = useState(false);
 
@@ -27,6 +30,14 @@ export default function NetworkButton({ viewerId, other, connection, context, cl
     else if (viewerId && other?.id) getConnection(viewerId, other.id).then(setConn);
   }, [connection, viewerId, other?.id]);
 
+  // Guests see the button; tapping it opens the sign-in sheet.
+  if (!viewerId && !isAuthenticated && other?.id)
+    return (
+      <Button type="button" onClick={() => openAuthGate({ intent: "network" })} size={size} className={className}>
+        <UserPlus className="w-4 h-4" />
+        Request to network
+      </Button>
+    );
   if (!viewerId || !other?.id || viewerId === other.id) return null;
 
   const connected = canMessage(conn);
