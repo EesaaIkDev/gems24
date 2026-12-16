@@ -9,7 +9,7 @@ export default function AuthLayout({ title, subtitle, footer, children }) {
         <div className="mb-5 text-center sm:mb-8">
           <div className="mb-4 inline-flex items-center gap-2">
             <img src={LOGO_URL} alt="" className="h-10 w-10" />
-            <span className="font-heading text-xl font-bold tracking-tight hidden">Gems24</span>
+            
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">{title}</h1>
           {subtitle && <p className="mt-1.5 text-sm text-muted-foreground">{subtitle}</p>}
