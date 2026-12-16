@@ -36,10 +36,10 @@ export const LOYALTY_STEP: Record<string, number> = {
  */
 export const MONTHLY_SLOTS: Record<string, number> = {
   none: 0,
-  bronze: 2,
-  silver: 4,
-  gold: 6,
-  platinum: 10,
+  bronze: 6,
+  silver: 12,
+  gold: 18,
+  platinum: 30,
 };
 export const CYCLE_MONTHS = 3;
 export const MONTH_MS = 30 * 24 * 60 * 60 * 1000;

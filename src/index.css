@@ -397,11 +397,16 @@
   .glass-strong[data-glass-host]:focus-visible,
   .glass-strong [data-glass-host]:focus-visible,
   .glass-strong [data-glass-host]:has(:focus-visible) {
-    border-color: oklch(var(--primary) / 0.72);
-    box-shadow:
-      0 0 0 3px oklch(var(--primary) / 0.16),
-      inset 0 1px 0 oklch(var(--glass-edge)),
-      0 12px 32px -20px oklch(var(--foreground) / 0.38);
+    border-color: oklch(var(--foreground) / 0.3);
+  }
+
+  /* The glass field shows focus itself; no square ring on the bare input inside it. */
+  [data-glass-host] input:focus-visible,
+  [data-glass-host] textarea:focus-visible {
+    outline: none;
+    box-shadow: none;
+    --tw-ring-shadow: 0 0 #0000;
+    --tw-ring-offset-shadow: 0 0 #0000;
   }
 }
 

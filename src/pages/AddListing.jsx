@@ -744,6 +744,8 @@ export default function AddListing() {
             </GlassActionButton>
           ) : (
             <GlassButton
+              // Remount per label: the letter-by-letter label swap left the new text invisible.
+              key={nextLabel}
               material="tinted" className="w-full bg-[#00a86b] text-white hover:bg-[#00935e]"
               size="lg"
               onClick={next}
