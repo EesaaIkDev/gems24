@@ -433,12 +433,6 @@ export default function AddListing() {
   // No trader account yet: save the draft, then sign up (or finish the trader
   // profile) and come back here to pick a plan and publish.
   const needsAccount = !trader;
-  const saveAndCreateAccount = async () => {
-    haptic("light");
-    await saveDraftNow();
-    if (!user) openAuthGate({ intent: "add", returnTo: "/add" });
-    else navigate("/onboarding?type=trader&returnTo=%2Fadd");
-  };
 
   const draftLabel =
     draftStatus === "saving"
@@ -690,16 +684,29 @@ export default function AddListing() {
               <p className="mb-1.5 text-center text-[11px] font-medium text-muted-foreground">
                 Your listing is saved. Create a trader account and choose a plan to publish it.
               </p>
-              <GlassButton
+              <GlassActionButton
+                size="lg"
                 material="tinted"
                 className="w-full bg-[#00a86b] text-white hover:bg-[#00935e]"
-                size="lg"
-                onClick={saveAndCreateAccount}
+                pendingLabel="Saving draft"
+                successLabel="Draft saved"
+                errorLabel="Couldn't save — try again"
+                onAction={async () => {
+                  haptic("light");
+                  await saveDraftNow();
+                }}
                 disabled={photos.errored.length > 0 || failedCerts.length > 0}
+                sweep={{
+                  from: "center",
+                  colors: EMERALD,
+                  change: () => {
+                    if (!user) openAuthGate({ intent: "add", returnTo: "/add" });
+                    else navigate("/onboarding?type=trader&returnTo=%2Fadd");
+                  },
+                }}
               >
                 Create trader account to publish
-                <ChevronRight className="h-4 w-4" />
-              </GlassButton>
+              </GlassActionButton>
             </>
           ) : stage === 2 && atLimit ? (
             <>
