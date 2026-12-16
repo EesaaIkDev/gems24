@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 export default function LoadError({
   title = "Couldn't load this",
   description = "Check your connection and try again.",
-  onRetry,
+  onRetry = null,
 }) {
   return (
     <div className="flex flex-col items-center justify-center px-8 py-20 text-center">

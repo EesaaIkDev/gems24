@@ -1,9 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
-import { Field, FieldLabel } from "@ui-sdk/react/field";
 import { Textarea } from "@/components/ui/textarea";
-import { ChevronLeft, X, FileText, ChevronRight } from "lucide-react";
+import { ChevronLeft, X, FileText, ChevronRight, Volume2, VolumeX } from "lucide-react";
 import { GlassSelect } from "@/components/liquid-glass/glass-select";
 import { GlassInput } from "@/components/liquid-glass/glass-input";
 import { GlassButton } from "@/components/liquid-glass/glass-button";
@@ -24,22 +23,26 @@ import {
 } from "@/components/liquid-glass/glass-dialog";
 import PhotoStudio from "@/components/listings/PhotoStudio";
 import ListingPreview from "@/components/listings/ListingPreview";
+import FieldLabelled from "@/components/listings/FieldLabelled";
 import CertificateSection from "@/components/listings/CertificateSection";
+import GemstonePublishButton from "@/components/listings/GemstonePublishButton";
 import Spinner from "@/components/common/Spinner";
 import SignInPrompt from "@/components/common/SignInPrompt";
 import useCurrentTrader from "@/hooks/useCurrentTrader";
 import usePopularDefaults from "@/hooks/usePopularDefaults";
 import useMediaItems from "@/hooks/useMediaItems";
+import useKeyboardFieldScroll from "@/hooks/useKeyboardFieldScroll";
 import LimitChoice from "@/components/subscription/LimitChoice";
 import { GEM_TYPES, TREATMENTS, cap, isBusiness } from "@/lib/gems";
 import { effectiveLimit } from "@/lib/referral";
 import { heldLevel, isVerified } from "@/lib/verification";
-import { createRecord } from "@/lib/offlineSync";
+import { createRecordConfirmed } from "@/lib/offlineSync";
 import { haptic } from "@/lib/despia";
 import { photoFileError, uploadPhotoFile } from "@/lib/photoFile";
 import { certFileError, certsPayload, uploadCertificateFile, LABORATORIES } from "@/lib/certificates";
 import { readListingDraft, saveListingDraft, clearListingDraft } from "@/lib/listingDraft";
 import { getListingPrefs, recordListingPrefs } from "@/lib/listingPrefs";
+import { isPublishSoundEnabled, setPublishSoundEnabled, primePublishSound } from "@/lib/publishSound";
 
 const EMPTY = {
   gemstone_type: "sapphire",
@@ -62,6 +65,11 @@ const statusOptions = [
 
 const weightValid = (v) => parseFloat(v) > 0;
 
+const newPublishKey = () =>
+  typeof crypto !== "undefined" && crypto.randomUUID
+    ? crypto.randomUUID()
+    : `p-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
 function draftHasContent(d) {
   if (!d) return false;
   if ((d.photoItems || []).length || (d.certItems || []).length) return true;
@@ -71,17 +79,6 @@ function draftHasContent(d) {
     if (v == null || v === "") return false;
     return v !== EMPTY[k];
   });
-}
-
-function FieldLabelled({ label, children }) {
-  return (
-    <Field>
-      <FieldLabel className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-        {label}
-      </FieldLabel>
-      {children}
-    </Field>
-  );
 }
 
 export default function AddListing() {
@@ -94,9 +91,12 @@ export default function AddListing() {
 
   const [stage, setStage] = useState(0);
   const [form, setForm] = useState(EMPTY);
-  const [saving, setSaving] = useState(false);
+  const [publishStatus, setPublishStatus] = useState("idle"); // idle|pending|success|error
+  const [publishKey, setPublishKey] = useState(null);
   const [publishError, setPublishError] = useState("");
   const [activeCount, setActiveCount] = useState(null);
+  const [soundOn, setSoundOn] = useState(() => isPublishSoundEnabled());
+  const saving = publishStatus === "pending" || publishStatus === "success";
 
   // Draft lifecycle: check once, then autosave.
   const [draftChecked, setDraftChecked] = useState(false);
@@ -109,6 +109,7 @@ export default function AddListing() {
   const [prefs, setPrefs] = useState({ origins: [], labs: [] });
   const publishingRef = useRef(false);
   const prevUserId = useRef(undefined);
+  const { keyboardInset, actionBarRef, onFocusCapture } = useKeyboardFieldScroll();
 
   useEffect(() => {
     if (user?.id) setPrefs(getListingPrefs(user.id));
@@ -122,6 +123,9 @@ export default function AddListing() {
       certs.clearAll();
       setForm(EMPTY);
       setStage(0);
+      setPublishStatus("idle");
+      setPublishKey(null);
+      setPublishError("");
       setPendingDraft(null);
       setDraftPrompt(false);
       setLeaveOpen(false);
@@ -157,6 +161,8 @@ export default function AddListing() {
     setDraftPrompt(false);
     if (d) {
       setForm({ ...EMPTY, ...(d.form || {}) });
+      setPublishKey(d.publishKey || null);
+      setPublishStatus("idle");
       setStage(Math.min(Math.max(d.stage || 0, 0), 2));
       photos.restore(d.photoItems);
       certs.restore(d.certItems);
@@ -167,6 +173,8 @@ export default function AddListing() {
   const startFresh = () => {
     setPendingDraft(null);
     setDraftPrompt(false);
+    setPublishKey(null);
+    setPublishStatus("idle");
     if (user?.id) clearListingDraft(user.id);
     setIsFresh(true);
     setDraftReady(true);
@@ -182,13 +190,14 @@ export default function AddListing() {
       saveListingDraft(user.id, {
         stage,
         form,
+        publishKey,
         photoItems: photoSnap,
         certItems: certSnap,
       }).then((ok) => setDraftStatus(ok ? "saved" : "error"));
     }, 700);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draftReady, user?.id, stage, form, photos.snapshot, certs.snapshot]);
+  }, [draftReady, user?.id, stage, form, publishKey, photos.snapshot, certs.snapshot]);
 
   // Flush the draft when the page hides or unloads.
   useEffect(() => {
@@ -197,6 +206,7 @@ export default function AddListing() {
       saveListingDraft(user.id, {
         stage,
         form,
+        publishKey,
         photoItems: photos.snapshot(),
         certItems: certs.snapshot(),
       });
@@ -209,7 +219,7 @@ export default function AddListing() {
       window.removeEventListener("pagehide", flush);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draftReady, user?.id, stage, form, photos.snapshot, certs.snapshot]);
+  }, [draftReady, user?.id, stage, form, publishKey, photos.snapshot, certs.snapshot]);
 
   /* --------------------------- smart defaults ------------------------------- */
   // Only for brand-new listings — never overwrite a resumed draft.
@@ -255,10 +265,31 @@ export default function AddListing() {
 
   const scrollTop = () => document.getElementById("app-scroll")?.scrollTo({ top: 0 });
 
+  const toggleSound = () => {
+    const nextOn = !soundOn;
+    setSoundOn(nextOn);
+    setPublishSoundEnabled(nextOn);
+    haptic("light");
+    if (nextOn) primePublishSound();
+  };
+
+  const resetPublishUi = () => {
+    setPublishStatus("idle");
+    setPublishError("");
+  };
+
+  const fail = (message, targetStage) => {
+    setPublishError(message);
+    setPublishStatus("error");
+    haptic("warning");
+    if (targetStage != null) setStage(targetStage);
+    throw new Error(message);
+  };
+
   const next = () => {
     haptic("light");
     setStage((s) => Math.min(s + 1, 2));
-    setPublishError("");
+    resetPublishUi();
     scrollTop();
   };
 
@@ -266,7 +297,7 @@ export default function AddListing() {
     if (stage > 0) {
       haptic("light");
       setStage((s) => s - 1);
-      setPublishError("");
+      resetPublishUi();
       scrollTop();
       return;
     }
@@ -274,78 +305,74 @@ export default function AddListing() {
   };
 
   const publish = async () => {
-    // Synchronous ref guard: two taps in the same frame can't both pass.
-    if (saving || publishingRef.current) return;
+    // Synchronous ref guard: two taps in the same frame can't both pass. A stray
+    // call must fail the action, never resolve as a false success.
+    if (saving || publishingRef.current) throw new Error("Publish already in progress");
     if (photos.hasPending || certs.hasPending) {
-      setPublishError("Some uploads are still finishing — give them a moment.");
-      haptic("warning");
-      return;
+      fail("Some uploads are still finishing — give them a moment.");
     }
     // Failed uploads are never silently dropped: the trader must retry or
     // remove each one before the listing can go out.
     if (photos.errored.length) {
-      setPublishError(
-        `${photos.errored.length} photo${photos.errored.length === 1 ? "" : "s"} failed to upload. Retry or remove ${photos.errored.length === 1 ? "it" : "them"} before publishing.`
+      fail(
+        `${photos.errored.length} photo${photos.errored.length === 1 ? "" : "s"} failed to upload. Retry or remove ${photos.errored.length === 1 ? "it" : "them"} before publishing.`,
+        0
       );
-      haptic("warning");
-      setStage(0);
-      return;
     }
     if (certs.errored.length) {
-      setPublishError("A certificate failed to upload. Retry it or remove it before publishing.");
-      haptic("warning");
-      setStage(1);
-      return;
+      fail("A certificate failed to upload. Retry it or remove it before publishing.", 1);
     }
     const photoUrls = photos.ready.map((it) => it.url);
     if (!photoUrls.length) {
-      setPublishError("Add at least one photo before publishing.");
-      haptic("warning");
-      setStage(0);
-      return;
+      fail("Add at least one photo before publishing.", 0);
     }
     if (!weightValid(form.weight_carats) || !form.treatment) {
-      setPublishError("Complete the required stone details before publishing.");
-      haptic("warning");
-      setStage(1);
-      return;
+      fail("Complete the required stone details before publishing.", 1);
     }
 
     publishingRef.current = true;
-    haptic("heavy");
-    setSaving(true);
+    setPublishStatus("pending");
     setPublishError("");
     try {
       const certificates = certsPayload(readyCerts);
-      const listing = await createRecord("Listing", {
-        ...form,
-        weight_carats: Number(form.weight_carats),
-        photos: photoUrls,
-        certificates,
-        trader_id: trader.id,
-        trader_name:
-          (isBusiness(trader) && (trader.business_name || trader.legal_business_name)) ||
-          trader.full_name,
-        trader_country: trader.country || "",
-        trader_tier: trader.subscription_tier || "none",
-        trader_verified: isVerified(trader),
-        trader_verified_level: heldLevel(trader),
-      });
+      const key = publishKey || newPublishKey();
+      if (!publishKey) setPublishKey(key);
+      const listing = await createRecordConfirmed(
+        "Listing",
+        {
+          ...form,
+          publish_key: key,
+          weight_carats: Number(form.weight_carats),
+          photos: photoUrls,
+          certificates,
+          trader_id: trader.id,
+          trader_name:
+            (isBusiness(trader) && (trader.business_name || trader.legal_business_name)) ||
+            trader.full_name,
+          trader_country: trader.country || "",
+          trader_tier: trader.subscription_tier || "none",
+          trader_verified: isVerified(trader),
+          trader_verified_level: heldLevel(trader),
+        },
+        { idempotencyKey: key }
+      );
       await clearListingDraft(user.id);
       recordListingPrefs(user.id, {
         origin: form.origin,
         labs: certificates.map((c) => c.lab).filter((l) => l && l !== "Other"),
       });
-      haptic("success");
-      navigate(String(listing.id).startsWith("local-") ? "/profile" : `/listing/${listing.id}`, {
-        replace: true,
-      });
+      setPublishStatus("success");
+      return {
+        listing,
+        destination: String(listing.id).startsWith("local-") ? "/profile" : `/listing/${listing.id}`,
+      };
     } catch (e) {
-      // Draft is untouched — the trader can fix and retry.
+      // Draft is untouched — the trader can fix and retry with the same key.
       publishingRef.current = false;
+      setPublishStatus("error");
       setPublishError(e?.message || "Couldn't publish — your draft is saved, try again.");
       haptic("error");
-      setSaving(false);
+      throw e;
     }
   };
 
@@ -397,8 +424,6 @@ export default function AddListing() {
     (stage === 1 && !canLeaveStage1) ||
     (stage === 2 && (saving || photos.hasPending || certs.hasPending || photos.errored.length > 0 || failedCerts.length > 0));
 
-  const onNext = stage === 2 ? publish : next;
-
   // Labs this trader has used before float to the top of the picker —
   // suggestions only; the seller still chooses per certificate.
   const recentLabs = (prefs.labs || []).filter((l) => LABORATORIES.includes(l));
@@ -412,7 +437,7 @@ export default function AddListing() {
     .join(" · ");
 
   return (
-    <div className="listing-enter -mx-4 flex min-h-full flex-col px-4 sm:-mx-6 sm:px-6">
+    <div className="listing-enter -mx-4 flex min-h-full flex-col px-4 sm:-mx-6 sm:px-6" onFocusCapture={onFocusCapture}>
       {/* ------------------------------- header -------------------------------- */}
       <header className="pt-1">
         <div className="flex items-center gap-2">
@@ -472,11 +497,11 @@ export default function AddListing() {
       </header>
 
       {/* -------------------------------- stages -------------------------------- */}
-      <div className="flex-1 pb-32 pt-4">
+      <div className="flex-1 pt-4" style={{ paddingBottom: `calc(8rem + ${keyboardInset}px)` }}>
         {stage === 0 && <PhotoStudio media={photos} />}
 
         {stage === 1 && (
-          <div key="details" className="listing-enter space-y-4">
+          <div key="details" className="listing-enter glass-strong space-y-4">
             <ListingPreview
               photo={coverUrl}
               form={form}
@@ -641,21 +666,32 @@ export default function AddListing() {
             )}
 
             <div className="flex gap-2">
-              <GlassButton className="flex-1" onClick={() => { setStage(0); haptic("light"); scrollTop(); }}>
+              <GlassButton className="flex-1" onClick={() => { setStage(0); resetPublishUi(); haptic("light"); scrollTop(); }}>
                 Edit photos
               </GlassButton>
-              <GlassButton className="flex-1" onClick={() => { setStage(1); haptic("light"); scrollTop(); }}>
+              <GlassButton className="flex-1" onClick={() => { setStage(1); resetPublishUi(); haptic("light"); scrollTop(); }}>
                 Edit details
               </GlassButton>
             </div>
+
+            <button
+              type="button"
+              onClick={toggleSound}
+              aria-pressed={soundOn}
+              className="mx-auto flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+            >
+              {soundOn ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+              Signature sound {soundOn ? "on" : "off"}
+            </button>
           </div>
         )}
       </div>
 
       {/* --------------------------- bottom action bar --------------------------- */}
       <div
+        ref={actionBarRef}
         className="pointer-events-none fixed inset-x-0 z-30 px-4"
-        style={{ bottom: "calc(var(--safe-bottom) + 0.75rem)" }}
+        style={{ bottom: `calc(var(--safe-bottom) + 0.75rem + ${keyboardInset}px)` }}
       >
         <div className="pointer-events-auto mx-auto max-w-md">
           {(photos.hasPending || certs.hasPending) && (
@@ -668,17 +704,28 @@ export default function AddListing() {
               {publishError}
             </p>
           )}
-          <div className="glass-frost rounded-full p-1.5">
-            <GlassButton
-              material="tinted" className="w-full bg-[#00a86b] text-white hover:bg-[#00935e]"
-              size="lg"
-              onClick={onNext}
+          {stage === 2 ? (
+            <GemstonePublishButton
               disabled={nextDisabled}
-            >
-              {nextLabel}
-              {stage < 2 && <ChevronRight className="h-4 w-4" />}
-            </GlassButton>
-          </div>
+              pendingLabel="Publishing"
+              successLabel="Published"
+              errorLabel="Couldn't publish — try again"
+              onPublish={publish}
+              onSuccess={(result) => navigate(result.destination, { replace: true })}
+            />
+          ) : (
+            <div className="glass-frost rounded-full p-1.5">
+              <GlassButton
+                material="tinted" className="w-full bg-[#00a86b] text-white hover:bg-[#00935e]"
+                size="lg"
+                onClick={next}
+                disabled={nextDisabled}
+              >
+                {nextLabel}
+                <ChevronRight className="h-4 w-4" />
+              </GlassButton>
+            </div>
+          )}
         </div>
       </div>
 

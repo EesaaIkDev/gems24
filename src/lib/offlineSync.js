@@ -9,6 +9,8 @@ import { addJob, getJobs, putRow, removeJob, removeRow, getRows } from "@/lib/lo
 const listeners = new Set();
 let pending = 0;
 let flushing = false;
+let flushQueued = false;
+const jobWaiters = new Map();
 
 export function subscribePending(fn) {
   listeners.add(fn);
@@ -56,6 +58,45 @@ export async function createRecord(entity, data) {
   return row;
 }
 
+/**
+ * Create that resolves only after Base44 accepts the write (or the same
+ * publish_key already produced a row). Safe to retry: a repeated key attaches
+ * to the existing queued/saved record instead of creating a second listing.
+ * @param {string} entity
+ * @param {Record<string, any>} data
+ * @param {{ idempotencyKey?: string }} [options]
+ */
+export async function createRecordConfirmed(entity, data, { idempotencyKey } = {}) {
+  const publishKey = idempotencyKey || data?.publish_key || null;
+  const payload = publishKey ? { ...data, publish_key: publishKey } : data;
+
+  const jobs = await getJobs();
+  const queued = jobs.find((j) => j.op === "create" && j.entity === entity && j.data?.publish_key === publishKey);
+  if (queued?.jobId != null) return waitForJob(queued.jobId);
+
+  const rows = await getRows(entity);
+  const existing = rows.find((r) => !r._deleted && publishKey && r.publish_key === publishKey);
+  if (existing && !existing._pending) return existing;
+  if (existing?._pending) {
+    const job = jobs.find((j) => j.op === "create" && j.entity === entity && j.localId === existing.id);
+    if (job?.jobId != null) return waitForJob(job.jobId);
+    await removeRow(entity, existing.id);
+  }
+
+  const localId = tempId();
+  const row = { ...payload, id: localId, _localId: localId, _pending: true, updated_date: new Date().toISOString() };
+  await putRow(entity, row);
+  const jobId = await addJob({ op: "create", entity, localId, data: strip(payload) });
+  if (jobId == null) {
+    await removeRow(entity, localId);
+    throw new Error("Couldn't save this listing on this device. Check storage and try again.");
+  }
+  const confirmed = waitForJob(jobId);
+  void refreshPending();
+  flushOutbox();
+  return confirmed;
+}
+
 export async function updateRecord(entity, id, patch) {
   const rows = await getRows(entity);
   const prev = rows.find((r) => r.id === id) || null;
@@ -93,46 +134,81 @@ export function setSyncErrorHandler(fn) {
   onError = fn;
 }
 
+function settleJob(jobId, value, error) {
+  const waiter = jobWaiters.get(jobId);
+  if (!waiter) return;
+  jobWaiters.delete(jobId);
+  if (error) waiter.reject(error);
+  else waiter.resolve(value);
+}
+
+function waitForJob(jobId) {
+  return new Promise((resolve, reject) => jobWaiters.set(jobId, { resolve, reject }));
+}
+
 export async function flushOutbox() {
-  if (flushing || navigator.onLine === false) return;
+  if (flushing) {
+    flushQueued = true;
+    return;
+  }
+  if (!navigator.onLine) return;
   flushing = true;
   try {
-    const jobs = await getJobs();
-    for (const job of jobs) {
-      const api = base44.entities[job.entity];
-      if (!api) {
-        await removeJob(job.jobId);
-        continue;
-      }
-      try {
-        if (job.op === "create") {
-          const saved = await api.create(serverSafe(job.entity, job.data));
-          // Temp row goes away so the record can never show up twice.
-          await removeRow(job.entity, job.localId);
-          if (saved?.id) await putRow(job.entity, saved);
-        } else if (job.op === "update") {
-          const saved = await api.update(job.id, serverSafe(job.entity, job.data));
-          if (saved?.id) await putRow(job.entity, saved);
-          else await putRow(job.entity, { ...job.prev, ...job.data, id: job.id });
-        } else if (job.op === "delete") {
-          await api.delete(job.id);
-          await putRow(job.entity, { id: job.id, _deleted: true });
-        }
-        await removeJob(job.jobId);
-      } catch (e) {
-        if (isClientError(e)) {
-          // Permissions / schema failures never succeed on retry.
+    // Drain until the outbox is empty or a write stops on the network. A slow
+    // create must not hold back queued updates/deletes behind it.
+    for (;;) {
+      if (!navigator.onLine) break;
+      const jobs = await getJobs();
+      if (!jobs.length) break;
+      let blocked = false;
+
+      for (const job of jobs) {
+        const api = base44.entities[job.entity];
+        if (!api) {
           await removeJob(job.jobId);
-          await revert(job);
-          onError?.(e, job);
+          settleJob(job.jobId, null);
           continue;
         }
-        break; // network or server issue — keep the queue intact
+        try {
+          let resolved = null;
+          if (job.op === "create") {
+            const saved = await api.create(serverSafe(job.entity, job.data));
+            // Temp row goes away so the record can never show up twice.
+            await removeRow(job.entity, job.localId);
+            if (saved?.id) await putRow(job.entity, saved);
+            resolved = saved || { id: job.localId };
+          } else if (job.op === "update") {
+            const saved = await api.update(job.id, serverSafe(job.entity, job.data));
+            if (saved?.id) await putRow(job.entity, saved);
+            else await putRow(job.entity, { ...job.prev, ...job.data, id: job.id });
+          } else if (job.op === "delete") {
+            await api.delete(job.id);
+            await putRow(job.entity, { id: job.id, _deleted: true });
+          }
+          await removeJob(job.jobId);
+          settleJob(job.jobId, resolved);
+        } catch (e) {
+          if (isClientError(e)) {
+            // Permissions / schema failures never succeed on retry.
+            await removeJob(job.jobId);
+            await revert(job);
+            settleJob(job.jobId, null, e);
+            onError?.(e, job);
+            continue;
+          }
+          blocked = true;
+          break; // network or server issue — keep the rest of the queue intact
+        }
       }
+      if (blocked) break;
     }
   } finally {
     flushing = false;
     await refreshPending();
+    if (flushQueued) {
+      flushQueued = false;
+      flushOutbox();
+    }
   }
 }
 

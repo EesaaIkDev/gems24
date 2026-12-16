@@ -1,24 +1,34 @@
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ArrowLeft } from "lucide-react";
-import PhotoUploader from "@/components/listings/PhotoUploader";
+import { GlassSelect } from "@/components/liquid-glass/glass-select";
+import { GlassInput } from "@/components/liquid-glass/glass-input";
+import { GlassButton } from "@/components/liquid-glass/glass-button";
+import {
+  GlassAccordion,
+  GlassAccordionContent,
+  GlassAccordionItem,
+  GlassAccordionList,
+  GlassAccordionTrigger,
+} from "@/components/liquid-glass/glass-accordion";
+import PhotoStudio from "@/components/listings/PhotoStudio";
+import ListingPreview from "@/components/listings/ListingPreview";
+import FieldLabelled from "@/components/listings/FieldLabelled";
 import CertificateSection from "@/components/listings/CertificateSection";
 import Spinner from "@/components/common/Spinner";
 import SignInPrompt from "@/components/common/SignInPrompt";
+import LoadError from "@/components/common/LoadError";
 import useCurrentTrader from "@/hooks/useCurrentTrader";
 import useMediaItems from "@/hooks/useMediaItems";
+import useKeyboardFieldScroll from "@/hooks/useKeyboardFieldScroll";
 import { GEM_TYPES, TREATMENTS, cap, isBusiness } from "@/lib/gems";
 import { effectiveLimit } from "@/lib/referral";
 import { heldLevel, isVerified } from "@/lib/verification";
 import { createRecord, updateRecord } from "@/lib/offlineSync";
 import { haptic } from "@/lib/despia";
-import useOnline from "@/hooks/useOnline";
+import { photoFileError, uploadPhotoFile } from "@/lib/photoFile";
 import {
   LABORATORIES,
   certFileError,
@@ -29,28 +39,39 @@ import {
 import { getListingPrefs, recordListingPrefs } from "@/lib/listingPrefs";
 
 const EMPTY = {
-  photos: [],
   gemstone_type: "sapphire",
   weight_carats: "",
   color: "",
-  treatment: "",
+  treatment: "heated",
   origin: "",
   description: "",
   status: "available",
 };
 
+const typeOptions = GEM_TYPES.map((g) => ({ value: g, label: cap(g) }));
+const treatmentOptions = TREATMENTS.map((t) => ({ value: t, label: cap(t) }));
+const statusOptions = [
+  { value: "available", label: "Available" },
+  { value: "reserved", label: "Reserved" },
+  { value: "sold", label: "Sold" },
+];
+
+const weightValid = (v) => parseFloat(v) > 0;
+
 export default function ListingEditor() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user, trader, loading } = useCurrentTrader();
-  const online = useOnline();
+  const [listing, setListing] = useState(() => (id ? null : {}));
+  const [loadError, setLoadError] = useState(false);
   const [form, setForm] = useState(EMPTY);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [blocked, setBlocked] = useState(false);
   const [prefs, setPrefs] = useState({ origins: [], labs: [] });
+  const { keyboardInset, actionBarRef, onFocusCapture } = useKeyboardFieldScroll();
 
-  // Certificates use the same upload queue + section as the creation flow.
+  const photos = useMediaItems({ validate: photoFileError, upload: uploadPhotoFile });
   const certs = useMediaItems({ validate: certFileError, upload: uploadCertificateFile });
 
   useEffect(() => {
@@ -61,22 +82,45 @@ export default function ListingEditor() {
 
   useEffect(() => {
     if (!id) return;
-    base44.entities.Listing.get(id).then((l) => {
-      setForm({ ...EMPTY, ...l });
-      // Hydrate stored certificates as ready items so owners can view,
-      // update metadata, replace or remove them.
-      certs.restore(
-        (l?.certificates || []).map((c) => ({
-          id: c.file_uri,
-          name: c.file_name || "certificate",
-          type: c.mime_type || "",
-          size: c.file_size || 0,
-          url: c.file_uri,
-          status: "ready",
-          meta: certToMeta(c),
-        }))
-      );
-    });
+    let cancelled = false;
+    base44.entities.Listing.get(id)
+      .then((l) => {
+        if (cancelled) return;
+        if (!l) {
+          setLoadError(true);
+          return;
+        }
+        setListing(l);
+        setForm({ ...EMPTY, ...l });
+        photos.restore(
+          (l.photos || []).map((url, i) => ({
+            id: `photo-${i}-${url}`,
+            name: `Photo ${i + 1}`,
+            type: "",
+            size: 0,
+            url,
+            status: "ready",
+            meta: { cover: i === 0 },
+          }))
+        );
+        certs.restore(
+          (l.certificates || []).map((c) => ({
+            id: c.file_uri,
+            name: c.file_name || "certificate",
+            type: c.mime_type || "",
+            size: c.file_size || 0,
+            url: c.file_uri,
+            status: "ready",
+            meta: { ...certToMeta(c), uploaded_at: c.uploaded_at || "" },
+          }))
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setLoadError(true);
+      });
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
@@ -88,15 +132,30 @@ export default function ListingEditor() {
     });
   }, [trader?.id, trader?.subscription_tier, trader?.pending_tier, id]);
 
-  const submit = async (e) => {
-    e.preventDefault();
-    if (!form.weight_carats || !form.treatment || !form.gemstone_type) {
+  const coverUrl = photos.ready[0]?.url || null;
+  const recentLabs = (prefs.labs || []).filter((l) => LABORATORIES.includes(l));
+  const labOptions = [...recentLabs, ...LABORATORIES.filter((l) => !recentLabs.includes(l))];
+  const optionalSummary = [
+    form.origin && `Origin: ${form.origin}`,
+    form.description && "Description added",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  const submit = async () => {
+    if (saving) return;
+    if (!form.gemstone_type || !weightValid(form.weight_carats) || !form.treatment) {
       setError("Gemstone type, weight and treatment are required.");
       haptic("error");
       return;
     }
-    if (certs.hasPending) {
-      setError("Certificates are still uploading — give them a moment.");
+    if (photos.hasPending || certs.hasPending) {
+      setError("Uploads are still finishing — give them a moment.");
+      haptic("warning");
+      return;
+    }
+    if (photos.errored.length) {
+      setError("A photo failed to upload. Retry it or remove it before saving.");
       haptic("warning");
       return;
     }
@@ -105,47 +164,63 @@ export default function ListingEditor() {
       haptic("warning");
       return;
     }
+    const photoUrls = photos.ready.map((it) => it.url);
+    if (!id && !photoUrls.length) {
+      setError("Add at least one photo before publishing.");
+      haptic("warning");
+      return;
+    }
+
     haptic("heavy");
     setError("");
     setSaving(true);
-    const certificates = certsPayload(certs.ready);
-    const payload = {
-      photos: form.photos,
-      // Ready certificate items → stored metadata; removed items are dropped,
-      // untouched ones are preserved exactly.
-      certificates,
-      gemstone_type: form.gemstone_type,
-      weight_carats: Number(form.weight_carats),
-      color: form.color,
-      treatment: form.treatment,
-      origin: form.origin,
-      description: form.description,
-      status: form.status,
-      trader_id: trader.id,
-      trader_name: (isBusiness(trader) && (trader.business_name || trader.legal_business_name)) || trader.full_name,
-      trader_country: trader.country || "",
-      trader_tier: trader.subscription_tier || "none",
-      trader_verified: isVerified(trader),
-      trader_verified_level: heldLevel(trader),
-    };
-    // Optimistic write — queued in the outbox when the network is unavailable.
-    if (id) await updateRecord("Listing", id, payload);
-    else await createRecord("Listing", payload);
-    recordListingPrefs(user.id, {
-      origin: form.origin,
-      labs: certificates.map((c) => c.lab).filter((l) => l && l !== "Other"),
-    });
-    haptic("success");
-    navigate("/profile", { replace: true });
+    try {
+      const certificates = certsPayload(certs.ready);
+      const payload = {
+        photos: photoUrls,
+        certificates,
+        gemstone_type: form.gemstone_type,
+        weight_carats: Number(form.weight_carats),
+        color: form.color,
+        treatment: form.treatment,
+        origin: form.origin,
+        description: form.description,
+        status: form.status,
+        trader_id: trader.id,
+        trader_name:
+          (isBusiness(trader) && (trader.business_name || trader.legal_business_name)) || trader.full_name,
+        trader_country: trader.country || "",
+        trader_tier: trader.subscription_tier || "none",
+        trader_verified: isVerified(trader),
+        trader_verified_level: heldLevel(trader),
+      };
+      // Editing an existing listing updates in place — it never consumes
+      // another slot and never runs the publish celebration.
+      if (id) await updateRecord("Listing", id, payload);
+      else await createRecord("Listing", payload);
+      recordListingPrefs(user.id, {
+        origin: form.origin,
+        labs: certificates.map((c) => c.lab).filter((l) => l && l !== "Other"),
+      });
+      haptic("success");
+      navigate("/profile", { replace: true });
+    } catch (e) {
+      setError(e?.message || "Couldn't save — your changes are kept, try again.");
+      haptic("error");
+    } finally {
+      setSaving(false);
+    }
   };
 
-  // Labs this trader has used before float to the top of the picker.
-  const recentLabs = (prefs.labs || []).filter((l) => LABORATORIES.includes(l));
-  const labOptions = [...recentLabs, ...LABORATORIES.filter((l) => !recentLabs.includes(l))];
-
   if (loading) return <Spinner />;
-  if (!user) return <SignInPrompt title="Log in to create a listing" />;
+  if (!user) return <SignInPrompt title="Log in to edit listings" />;
   if (!trader) return <SignInPrompt title="Create your trader profile first" cta="Get started" to="/onboarding" />;
+  if (id && loadError)
+    return <LoadError title="Couldn't load this listing" onRetry={() => window.location.reload()} />;
+  if (id && !listing) return <Spinner />;
+  const ownerId = /** @type {any} */ (listing)?.trader_id;
+  if (ownerId && trader?.id && ownerId !== trader.id)
+    return <LoadError title="Only the listing owner can edit this" description="This listing belongs to a different trader account." />;
   if (blocked)
     return (
       <SignInPrompt
@@ -156,101 +231,186 @@ export default function ListingEditor() {
       />
     );
 
-  return (
-    <div className="px-4 pt-4 pb-10 max-w-lg mx-auto">
-      <Link to="/profile" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-primary">
-        <ArrowLeft className="w-4 h-4" /> My listings
-      </Link>
-      <h1 className="mt-4 text-[26px] font-bold leading-tight">{id ? "Edit listing" : "New listing"}</h1>
-      <p className="mt-1.5 text-sm text-muted-foreground">Prices are never shown publicly — buyers enquire instead.</p>
+  const saveDisabled =
+    saving || photos.hasPending || certs.hasPending || photos.errored.length > 0 || certs.errored.length > 0;
 
-      <form onSubmit={submit} className="mt-6 space-y-5">
-        <div className="space-y-2">
-          <Label>Photos</Label>
-          <PhotoUploader photos={form.photos} onChange={(p) => set("photos", p)} />
+  return (
+    <div
+      className="listing-enter -mx-4 flex min-h-full flex-col px-4 sm:-mx-6 sm:px-6"
+      onFocusCapture={onFocusCapture}
+    >
+      <header className="pt-1">
+        <div className="flex items-center gap-2">
+          <Link
+            to="/profile"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-foreground/80 transition-colors hover:bg-secondary"
+            aria-label="Back to my listings"
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </Link>
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-[17px] font-bold leading-tight">{id ? "Edit listing" : "New listing"}</h1>
+            <p className="text-[11px] text-muted-foreground">Update the stone, photos and certificates.</p>
+          </div>
         </div>
+      </header>
+
+      <div className="glass-strong flex-1 space-y-4 pt-4" style={{ paddingBottom: `calc(8rem + ${keyboardInset}px)` }}>
+        <ListingPreview photo={coverUrl} form={form} certCount={certs.ready.length} />
+
+        <PhotoStudio media={photos} />
+
+        <GlassSelect
+          label="Gemstone type"
+          options={typeOptions}
+          value={form.gemstone_type}
+          onValueChange={(v) => {
+            set("gemstone_type", v || EMPTY.gemstone_type);
+            haptic("light");
+          }}
+          className="w-full"
+        />
 
         <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-1.5">
-            <Label>Gemstone type</Label>
-            <Select value={form.gemstone_type} onValueChange={(v) => set("gemstone_type", v)}>
-              <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {GEM_TYPES.map((g) => (
-                  <SelectItem key={g} value={g}>{cap(g)}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label>Weight (carats)</Label>
-            <Input
-              type="number"
-              step="0.01"
+          <FieldLabelled label="Weight (carats)">
+            <GlassInput
               value={form.weight_carats}
               onChange={(e) => set("weight_carats", e.target.value)}
-              className="h-11"
+              placeholder="0.00"
+              inputMode="decimal"
+              autoComplete="off"
+              aria-label="Weight in carats"
+              className="w-full"
             />
-          </div>
+          </FieldLabelled>
+          <FieldLabelled label="Colour">
+            <GlassInput
+              value={form.color}
+              onChange={(e) => set("color", e.target.value)}
+              placeholder="Royal blue"
+              autoComplete="off"
+              aria-label="Colour"
+              className="w-full"
+            />
+          </FieldLabelled>
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-1.5">
-            <Label>Colour</Label>
-            <Input value={form.color} onChange={(e) => set("color", e.target.value)} className="h-11" placeholder="Royal blue" />
+          <GlassSelect
+            label="Treatment"
+            options={treatmentOptions}
+            value={form.treatment || undefined}
+            onValueChange={(v) => {
+              set("treatment", v || "");
+              haptic("light");
+            }}
+            className="w-full"
+          />
+          <GlassSelect
+            label="Availability"
+            options={statusOptions}
+            value={form.status}
+            onValueChange={(v) => {
+              set("status", v || "available");
+              haptic("light");
+            }}
+            className="w-full"
+          />
+        </div>
+
+        <GlassAccordion variant="tiles" className="w-full">
+          <GlassAccordionList aria-label="Optional details" className="w-full">
+            <GlassAccordionItem value="optional">
+              <GlassAccordionTrigger className="w-full justify-between">
+                <span className="flex items-baseline gap-2">
+                  Additional details
+                  <span className="text-[11px] font-normal text-muted-foreground">
+                    · {optionalSummary || "Optional"}
+                  </span>
+                </span>
+              </GlassAccordionTrigger>
+              <GlassAccordionContent>
+                <div className="space-y-3">
+                  <FieldLabelled label="Origin / provenance">
+                    <GlassInput
+                      value={form.origin}
+                      onChange={(e) => set("origin", e.target.value)}
+                      placeholder="Ceylon, Sri Lanka"
+                      autoComplete="off"
+                      aria-label="Origin or provenance"
+                      className="w-full"
+                    />
+                  </FieldLabelled>
+                  {prefs.origins?.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {prefs.origins.slice(0, 3).map((o) => (
+                        <button
+                          key={o}
+                          type="button"
+                          onClick={() => {
+                            set("origin", o);
+                            haptic("light");
+                          }}
+                          className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-medium text-foreground/75"
+                        >
+                          {o}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <FieldLabelled label="Description">
+                    <Textarea
+                      rows={3}
+                      value={form.description}
+                      onChange={(e) => set("description", e.target.value)}
+                      placeholder="Tell buyers about this stone — colour, clarity, character…"
+                      aria-label="Description"
+                      className="resize-none rounded-xl"
+                    />
+                  </FieldLabelled>
+                </div>
+              </GlassAccordionContent>
+            </GlassAccordionItem>
+          </GlassAccordionList>
+        </GlassAccordion>
+
+        {/* Certificate management stays available after publication. */}
+        <CertificateSection media={certs} labOptions={labOptions} listingId={id || undefined} />
+
+        <p className="px-1 text-[11px] leading-relaxed text-muted-foreground">
+          Prices are never shown publicly — traders network with you directly.
+        </p>
+      </div>
+
+      <div
+        ref={actionBarRef}
+        className="pointer-events-none fixed inset-x-0 z-30 px-4"
+        style={{ bottom: `calc(var(--safe-bottom) + 0.75rem + ${keyboardInset}px)` }}
+      >
+        <div className="pointer-events-auto mx-auto max-w-md">
+          {(photos.hasPending || certs.hasPending) && (
+            <p className="mb-1.5 text-center text-[11px] font-medium text-muted-foreground">
+              Uploading in the background… you can keep editing.
+            </p>
+          )}
+          {error && (
+            <p className="mb-1.5 rounded-xl bg-destructive/10 px-3 py-1.5 text-center text-[12px] font-medium text-destructive">
+              {error}
+            </p>
+          )}
+          <div className="glass-frost rounded-full p-1.5">
+            <GlassButton
+              material="tinted"
+              className="w-full bg-[#00a86b] text-white hover:bg-[#00935e]"
+              size="lg"
+              onClick={submit}
+              disabled={saveDisabled}
+            >
+              {saving ? "Saving…" : id ? "Save changes" : "Publish listing"}
+            </GlassButton>
           </div>
-          <div className="space-y-1.5">
-            <Label>Treatment</Label>
-            <Select value={form.treatment} onValueChange={(v) => set("treatment", v)}>
-              <SelectTrigger className="h-11"><SelectValue placeholder="Select" /></SelectTrigger>
-              <SelectContent>
-                {TREATMENTS.map((t) => (
-                  <SelectItem key={t} value={t}>{cap(t)}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
         </div>
-
-        <div className="space-y-1.5">
-          <Label>Origin / provenance (optional)</Label>
-          <Input value={form.origin} onChange={(e) => set("origin", e.target.value)} className="h-11" placeholder="Ceylon, Sri Lanka" />
-        </div>
-
-        <div className="space-y-1.5">
-          <Label>Description</Label>
-          <Textarea rows={4} value={form.description} onChange={(e) => set("description", e.target.value)} />
-        </div>
-
-        <div className="space-y-1.5">
-          <Label>Status</Label>
-          <Select value={form.status} onValueChange={(v) => set("status", v)}>
-            <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="available">Available</SelectItem>
-              <SelectItem value="reserved">Reserved</SelectItem>
-              <SelectItem value="sold">Sold</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
-        {/* Enter inside certificate fields must not submit the whole form. */}
-        <div
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && ["INPUT", "TEXTAREA"].includes(e.target.tagName)) e.preventDefault();
-          }}
-        >
-          {/* No listingId: newly added certificates are not on the listing
-              yet — the viewer falls back to the owner's authenticated path. */}
-          <CertificateSection media={certs} labOptions={labOptions} />
-        </div>
-
-        {error && <p className="text-sm text-destructive">{error}</p>}
-
-        <Button type="submit" disabled={saving} className="w-full h-12 text-base font-semibold">
-          {saving ? "Saving…" : id ? "Save changes" : "Publish listing"}
-        </Button>
-      </form>
+      </div>
     </div>
   );
 }

@@ -330,6 +330,106 @@
   }
 }
 
+/* Stronger boundaries for Liquid Glass controls over light surfaces. The kit's
+   own refraction/deformation is untouched — this only firms the rim, depth and
+   focused state so fields don't wash out on white. */
+@layer utilities {
+  .glass-strong[data-glass-host],
+  .glass-strong [data-glass-host] {
+    border-color: oklch(var(--foreground) / 0.18);
+    box-shadow:
+      inset 0 1px 0 oklch(var(--glass-edge)),
+      0 1px 2px oklch(var(--foreground) / 0.05),
+      0 12px 32px -20px oklch(var(--foreground) / 0.38);
+  }
+
+  .glass-strong[data-glass-host]:focus-within,
+  .glass-strong [data-glass-host]:focus-within,
+  .glass-strong[data-glass-host]:focus-visible,
+  .glass-strong [data-glass-host]:focus-visible,
+  .glass-strong [data-glass-host]:has(:focus-visible) {
+    border-color: oklch(var(--primary) / 0.72);
+    box-shadow:
+      0 0 0 3px oklch(var(--primary) / 0.16),
+      inset 0 1px 0 oklch(var(--glass-edge)),
+      0 12px 32px -20px oklch(var(--foreground) / 0.38);
+  }
+}
+
+/* Confirmed-publish illumination: a soft light leaves the button, then a
+   restrained emerald rim travels the safe-area frame and fades. */
+.emerald-pulse {
+  position: fixed;
+  inset: 0;
+  z-index: 74;
+  overflow: hidden;
+  pointer-events: none;
+}
+.emerald-pulse-origin {
+  position: absolute;
+  left: var(--pulse-x);
+  top: var(--pulse-y);
+  width: 140vmax;
+  height: 140vmax;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(
+    circle at center,
+    oklch(var(--primary) / 0.32),
+    oklch(var(--primary) / 0.12) 32%,
+    oklch(var(--primary) / 0.04) 52%,
+    transparent 72%
+  );
+  animation: emerald-pulse-origin 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.emerald-pulse-frame {
+  position: absolute;
+  top: calc(var(--safe-top) + 0.625rem);
+  right: calc(var(--safe-right) + 0.625rem);
+  bottom: calc(var(--safe-bottom) + 0.625rem);
+  left: calc(var(--safe-left) + 0.625rem);
+  border-radius: 1.75rem;
+}
+.emerald-pulse-frame svg {
+  display: block;
+  overflow: visible;
+}
+.emerald-pulse-glow,
+.emerald-pulse-line {
+  fill: none;
+}
+.emerald-pulse-glow {
+  stroke: oklch(var(--primary) / 0.5);
+  stroke-width: 14;
+  filter: blur(7px);
+  opacity: 0;
+  animation: emerald-pulse-frame 1050ms cubic-bezier(0.2, 0.8, 0.2, 1) 180ms both;
+}
+.emerald-pulse-line {
+  stroke: oklch(var(--primary));
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-dasharray: 26 74;
+  stroke-dashoffset: 100;
+  opacity: 0;
+  animation:
+    emerald-pulse-travel 980ms cubic-bezier(0.3, 0.7, 0.2, 1) 220ms both,
+    emerald-pulse-frame 1050ms ease 220ms both;
+}
+@keyframes emerald-pulse-origin {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.18); }
+  18% { opacity: 0.85; }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.08); }
+}
+@keyframes emerald-pulse-frame {
+  0% { opacity: 0; }
+  28% { opacity: 0.9; }
+  100% { opacity: 0; }
+}
+@keyframes emerald-pulse-travel {
+  from { stroke-dashoffset: 100; }
+  to { stroke-dashoffset: 0; }
+}
+
 /* --- Payment success animation: gem under a loupe resolving into a tick --- */
 .gs-loading-group { animation: gs-fade-out 0.4s ease forwards; animation-delay: 2.35s; }
 .gs-shake { transform-box: view-box; transform-origin: 50px 48px; animation: gs-shake 1.95s ease-in-out infinite; }

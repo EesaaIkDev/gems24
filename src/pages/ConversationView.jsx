@@ -8,7 +8,7 @@ import Spinner from "@/components/common/Spinner";
 import VerifiedBadge from "@/components/common/VerifiedBadge";
 import MessageBubble from "@/components/chat/MessageBubble";
 import MessageComposer from "@/components/chat/MessageComposer";
-import useKeyboardInset from "@/components/chat/useKeyboardInset";
+import useKeyboardInset from "@/hooks/useKeyboardInset";
 import useCurrentTrader from "@/hooks/useCurrentTrader";
 import useChatPresence from "@/hooks/useChatPresence";
 import {
