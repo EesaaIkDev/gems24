@@ -17,6 +17,7 @@ import PhotoStudio from "@/components/listings/PhotoStudio";
 import ListingPreview from "@/components/listings/ListingPreview";
 import FieldLabelled from "@/components/listings/FieldLabelled";
 import CertificateSection from "@/components/listings/CertificateSection";
+import DeleteListingButton from "@/components/listings/DeleteListingButton";
 import Spinner from "@/components/common/Spinner";
 import SignInPrompt from "@/components/common/SignInPrompt";
 import LoadError from "@/components/common/LoadError";
@@ -383,6 +384,8 @@ export default function ListingEditor() {
         <p className="px-1 text-[11px] leading-relaxed text-muted-foreground">
           Prices are never shown publicly — traders network with you directly.
         </p>
+
+        {id && <DeleteListingButton listing={{ ...form, id }} />}
       </div>
 
       <div

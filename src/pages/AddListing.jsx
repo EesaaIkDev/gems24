@@ -75,12 +75,10 @@ const newPublishKey = () =>
 function draftHasContent(d) {
   if (!d) return false;
   if ((d.photoItems || []).length || (d.certItems || []).length) return true;
+  // Only what the trader typed counts — preset choices (type, treatment, status)
+  // are filled in automatically and aren't worth resuming.
   const f = d.form || {};
-  return Object.keys(EMPTY).some((k) => {
-    const v = f[k];
-    if (v == null || v === "") return false;
-    return v !== EMPTY[k];
-  });
+  return ["weight_carats", "color", "origin", "description"].some((k) => String(f[k] ?? "").trim() !== "");
 }
 
 export default function AddListing() {
@@ -352,6 +350,8 @@ export default function AddListing() {
         },
         { idempotencyKey: key }
       );
+      // Stop autosave first so a pending save can't bring the draft back.
+      setDraftReady(false);
       await clearListingDraft(user.id);
       recordListingPrefs(user.id, {
         origin: form.origin,
@@ -731,7 +731,7 @@ export default function AddListing() {
 
       {/* ------------------------------ dialogs --------------------------------- */}
       <GlassDialog open={draftPrompt} onOpenChange={() => {}}>
-        <GlassDialogContent>
+        <GlassDialogContent tint={0.88} blur={28}>
           <GlassDialogTitle>Resume your draft?</GlassDialogTitle>
           <GlassDialogDescription>
             You have an unfinished listing saved on this device.
@@ -748,7 +748,7 @@ export default function AddListing() {
       </GlassDialog>
 
       <GlassDialog open={leaveOpen} onOpenChange={setLeaveOpen}>
-        <GlassDialogContent>
+        <GlassDialogContent tint={0.88} blur={28}>
           <GlassDialogTitle>Leave this listing?</GlassDialogTitle>
           <GlassDialogDescription>
             Your progress is saved automatically as a draft on this device.

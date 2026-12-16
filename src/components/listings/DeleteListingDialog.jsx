@@ -8,13 +8,14 @@ import { deleteRecord } from "@/lib/offlineSync";
 import { cap } from "@/lib/gems";
 
 /** Confirms before permanently deleting the owner's listing. */
-export default function DeleteListingDialog({ listing, open, onOpenChange }) {
+export default function DeleteListingDialog({ listing, open, onOpenChange, onDeleted }) {
   const { toast } = useToast();
 
   const remove = async () => {
     await deleteRecord("Listing", listing.id);
     window.dispatchEvent(new Event("app:refresh"));
     toast({ title: "Listing deleted" });
+    onDeleted?.();
   };
 
   return (
