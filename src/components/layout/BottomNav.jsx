@@ -1,6 +1,8 @@
 import React from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { haptic } from "@/lib/despia";
+import { useAuth } from "@/lib/AuthContext";
+import { openAuthGate } from "@/lib/authGate";
 import { GlassLayer } from "@/components/liquid-glass/glass-layer";
 import { NavIcons } from "@/components/navigation/icons";
 import NavAddLink from "@/components/navigation/NavAddLink";
@@ -18,10 +20,12 @@ const TABS = [
 export default function BottomNav({ badge = 0 }) {
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
   const isActive = (to) => pathname === to || (to !== "/" && pathname.startsWith(to + "/"));
   const select = (to) => (e) => {
     e.preventDefault();
     haptic("light");
+    if (to === "/add" && !isAuthenticated) return openAuthGate({ intent: "add", returnTo: "/add" });
     if (pathname === to && !search) return document.getElementById("app-scroll")?.scrollTo({ top: 0, behavior: "smooth" });
     navigate(to, { replace: to !== "/" && pathname.startsWith(to + "/"), state: null });
   };

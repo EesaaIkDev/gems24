@@ -14,6 +14,7 @@ import VerifiedBadge from "@/components/common/VerifiedBadge";
 import ListingCard from "@/components/listings/ListingCard";
 import NetworkButton from "@/components/chat/NetworkButton";
 import useCurrentTrader from "@/hooks/useCurrentTrader";
+import { useAuth } from "@/lib/AuthContext";
 import { businessTypeLabel, cap, isBusiness } from "@/lib/gems";
 import { isVerified } from "@/lib/verification";
 import {
@@ -29,6 +30,7 @@ import { SITE, absolute } from "@/lib/seo";
 export default function TraderProfile() {
   const { id } = useParams();
   const { trader: viewer, loading: viewerLoading } = useCurrentTrader();
+  const { isAuthenticated } = useAuth();
   const [connection, setConnection] = useState(undefined);
   const [privateDetails, setPrivateDetails] = useState(null);
 
@@ -230,10 +232,10 @@ export default function TraderProfile() {
             )}
           </div>
 
-          {!isSelf && !viewerLoading && viewer && connection !== undefined && (
+          {!isSelf && !viewerLoading && (viewer ? connection !== undefined : !isAuthenticated) && (
             <div className="mt-4">
               <NetworkButton
-                viewerId={viewer.id}
+                viewerId={viewer?.id}
                 other={trader}
                 connection={connection}
                 context={{ label: `${trader.full_name}'s profile`, path: `/trader/${trader.id}` }}

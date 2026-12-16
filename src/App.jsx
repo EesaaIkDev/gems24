@@ -41,7 +41,7 @@ import { GoldMembershipProvider } from '@/lib/GoldMembership';
 import Spinner from '@/components/common/Spinner';
 
 const AuthenticatedApp = () => {
-  const { isAuthenticated, isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
+  const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
 
   // Show loading spinner while checking app public settings or auth
   if (isLoadingPublicSettings || isLoadingAuth) {
@@ -74,7 +74,6 @@ const AuthenticatedApp = () => {
       <Route path="/welcome" element={<Welcome />} />
       <Route path="/join" element={<Join />} />
       <Route path="/glass-lab" element={<GlassLab />} />
-      {!isAuthenticated && <Route path="/" element={<Welcome />} />}
       <Route element={<AppLayout />}>
         <Route path="/" element={<Home />} />
         <Route path="/gemstones" element={<Gemstones />} />

@@ -13,6 +13,7 @@ import PullIndicator from "./PullIndicator";
 import { queryClientInstance } from "@/lib/query-client";
 import AppLockGate from "@/components/native/AppLockGate";
 import OfflineBanner from "@/components/common/OfflineBanner";
+import AuthGateSheet from "@/components/auth/AuthGateSheet";
 import { setSyncErrorHandler } from "@/lib/offlineSync";
 import { useToast } from "@/components/ui/use-toast";
 
@@ -91,6 +92,7 @@ export default function AppLayout() {
           <BottomNav badge={unreadMessages} />
           <GlassDiagnostics />
         </div>
+        <AuthGateSheet />
       </div>
     </AppLockGate>
   );
