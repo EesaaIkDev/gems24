@@ -11,6 +11,7 @@ import {
 } from "@/components/liquid-glass/glass-accordion";
 import { GlassInput } from "@/components/liquid-glass/glass-input";
 import { haptic } from "@/lib/despia";
+import useGlassLite from "@/hooks/useGlassLite";
 import { useToast } from "@/components/ui/use-toast";
 import CertificateViewer from "@/components/listings/CertificateViewer";
 import {
@@ -43,6 +44,8 @@ function CertThumb({ item }) {
 }
 
 function CertRow({ item, labOptions, onPatch, onRetry, onRemove, onReplace, onView }) {
+  const lite = useGlassLite();
+  const fieldGlass = lite ? { blur: 0.8, tint: 0.5 } : { blur: 1.5, tint: 0.62 };
   const meta = item.meta || {};
   const lab = meta.lab || "";
   const isOther = lab === "Other";
@@ -106,8 +109,7 @@ function CertRow({ item, labOptions, onPatch, onRetry, onRemove, onReplace, onVi
               </SelectContent>
             </Select>
             {isOther && (
-              <GlassInput
-                size="sm"
+              <GlassInput size="sm" {...fieldGlass}
                 value={meta.lab_name || ""}
                 onChange={(e) => onPatch(item.id, { meta: { ...meta, lab_name: e.target.value } })}
                 placeholder="Laboratory name"
@@ -118,8 +120,7 @@ function CertRow({ item, labOptions, onPatch, onRetry, onRemove, onReplace, onVi
           </div>
           <div className="space-y-1">
             <label className="text-[11px] font-medium text-muted-foreground">Report / certificate no.</label>
-            <GlassInput
-              size="sm"
+            <GlassInput size="sm" {...fieldGlass}
               value={meta.report_number || ""}
               onChange={(e) => onPatch(item.id, { meta: { ...meta, report_number: e.target.value } })}
               placeholder="e.g. 2211-4588"

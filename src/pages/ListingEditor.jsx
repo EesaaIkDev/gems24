@@ -23,6 +23,7 @@ import LoadError from "@/components/common/LoadError";
 import useCurrentTrader from "@/hooks/useCurrentTrader";
 import useMediaItems from "@/hooks/useMediaItems";
 import useKeyboardFieldScroll from "@/hooks/useKeyboardFieldScroll";
+import useGlassLite from "@/hooks/useGlassLite";
 import { GEM_TYPES, TREATMENTS, cap, isBusiness } from "@/lib/gems";
 import { effectiveLimit } from "@/lib/referral";
 import { heldLevel, isVerified } from "@/lib/verification";
@@ -70,6 +71,8 @@ export default function ListingEditor() {
   const [blocked, setBlocked] = useState(false);
   const [prefs, setPrefs] = useState({ origins: [], labs: [] });
   const { keyboardInset, actionBarRef, onFocusCapture } = useKeyboardFieldScroll();
+  const glassLite = useGlassLite();
+  const fieldGlass = glassLite ? { blur: 0.8, tint: 0.5 } : { blur: 1.5, tint: 0.62 };
 
   const photos = useMediaItems({ validate: photoFileError, upload: uploadPhotoFile });
   const certs = useMediaItems({ validate: certFileError, upload: uploadCertificateFile });
@@ -273,7 +276,7 @@ export default function ListingEditor() {
 
         <div className="grid grid-cols-2 gap-3">
           <FieldLabelled label="Weight (carats)">
-            <GlassInput
+            <GlassInput {...fieldGlass}
               value={form.weight_carats}
               onChange={(e) => set("weight_carats", e.target.value)}
               placeholder="0.00"
@@ -284,7 +287,7 @@ export default function ListingEditor() {
             />
           </FieldLabelled>
           <FieldLabelled label="Colour">
-            <GlassInput
+            <GlassInput {...fieldGlass}
               value={form.color}
               onChange={(e) => set("color", e.target.value)}
               placeholder="Royal blue"
@@ -332,7 +335,7 @@ export default function ListingEditor() {
               <GlassAccordionContent>
                 <div className="space-y-3">
                   <FieldLabelled label="Origin / provenance">
-                    <GlassInput
+                    <GlassInput {...fieldGlass}
                       value={form.origin}
                       onChange={(e) => set("origin", e.target.value)}
                       placeholder="Ceylon, Sri Lanka"

@@ -2,10 +2,11 @@ import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Textarea } from "@/components/ui/textarea";
-import { ChevronLeft, X, FileText, ChevronRight, Volume2, VolumeX } from "lucide-react";
+import { ChevronLeft, X, FileText, ChevronRight } from "lucide-react";
 import { GlassSelect } from "@/components/liquid-glass/glass-select";
 import { GlassInput } from "@/components/liquid-glass/glass-input";
 import { GlassButton } from "@/components/liquid-glass/glass-button";
+import { GlassActionButton } from "@/components/liquid-glass/glass-action-button";
 import {
   GlassAccordion,
   GlassAccordionContent,
@@ -25,10 +26,10 @@ import PhotoStudio from "@/components/listings/PhotoStudio";
 import ListingPreview from "@/components/listings/ListingPreview";
 import FieldLabelled from "@/components/listings/FieldLabelled";
 import CertificateSection from "@/components/listings/CertificateSection";
-import GemstonePublishButton from "@/components/listings/GemstonePublishButton";
 import Spinner from "@/components/common/Spinner";
 import SignInPrompt from "@/components/common/SignInPrompt";
 import useCurrentTrader from "@/hooks/useCurrentTrader";
+import useGlassLite from "@/hooks/useGlassLite";
 import usePopularDefaults from "@/hooks/usePopularDefaults";
 import useMediaItems from "@/hooks/useMediaItems";
 import useKeyboardFieldScroll from "@/hooks/useKeyboardFieldScroll";
@@ -42,7 +43,6 @@ import { photoFileError, uploadPhotoFile } from "@/lib/photoFile";
 import { certFileError, certsPayload, uploadCertificateFile, LABORATORIES } from "@/lib/certificates";
 import { readListingDraft, saveListingDraft, clearListingDraft } from "@/lib/listingDraft";
 import { getListingPrefs, recordListingPrefs } from "@/lib/listingPrefs";
-import { isPublishSoundEnabled, setPublishSoundEnabled, primePublishSound } from "@/lib/publishSound";
 
 const EMPTY = {
   gemstone_type: "sapphire",
@@ -55,6 +55,8 @@ const EMPTY = {
 };
 
 const STAGE_NAMES = ["Photography", "Details", "Review"];
+
+const EMERALD = ["#005C3B", "#00A86B", "#5AD9A0", "#D6F5E5"];
 
 const typeOptions = GEM_TYPES.map((g) => ({ value: g, label: cap(g) }));
 const treatmentOptions = TREATMENTS.map((t) => ({ value: t, label: cap(t) }));
@@ -95,7 +97,6 @@ export default function AddListing() {
   const [publishKey, setPublishKey] = useState(null);
   const [publishError, setPublishError] = useState("");
   const [activeCount, setActiveCount] = useState(null);
-  const [soundOn, setSoundOn] = useState(() => isPublishSoundEnabled());
   const saving = publishStatus === "pending" || publishStatus === "success";
 
   // Draft lifecycle: check once, then autosave.
@@ -108,8 +109,11 @@ export default function AddListing() {
   const [draftStatus, setDraftStatus] = useState("idle"); // idle|saving|saved|error
   const [prefs, setPrefs] = useState({ origins: [], labs: [] });
   const publishingRef = useRef(false);
+  const publishDestination = useRef(null);
   const prevUserId = useRef(undefined);
   const { keyboardInset, actionBarRef, onFocusCapture } = useKeyboardFieldScroll();
+  const glassLite = useGlassLite();
+  const fieldGlass = glassLite ? { blur: 0.8, tint: 0.5 } : { blur: 1.5, tint: 0.62 };
 
   useEffect(() => {
     if (user?.id) setPrefs(getListingPrefs(user.id));
@@ -265,14 +269,6 @@ export default function AddListing() {
 
   const scrollTop = () => document.getElementById("app-scroll")?.scrollTo({ top: 0 });
 
-  const toggleSound = () => {
-    const nextOn = !soundOn;
-    setSoundOn(nextOn);
-    setPublishSoundEnabled(nextOn);
-    haptic("light");
-    if (nextOn) primePublishSound();
-  };
-
   const resetPublishUi = () => {
     setPublishStatus("idle");
     setPublishError("");
@@ -362,10 +358,9 @@ export default function AddListing() {
         labs: certificates.map((c) => c.lab).filter((l) => l && l !== "Other"),
       });
       setPublishStatus("success");
-      return {
-        listing,
-        destination: String(listing.id).startsWith("local-") ? "/profile" : `/listing/${listing.id}`,
-      };
+      publishDestination.current = String(listing.id).startsWith("local-") ? "/profile" : `/listing/${listing.id}`;
+      haptic("success");
+      return { listing, destination: publishDestination.current };
     } catch (e) {
       // Draft is untouched — the trader can fix and retry with the same key.
       publishingRef.current = false;
@@ -521,7 +516,7 @@ export default function AddListing() {
 
             <div className="grid grid-cols-2 gap-3">
               <FieldLabelled label="Weight (carats)">
-                <GlassInput
+                <GlassInput {...fieldGlass}
                   value={form.weight_carats}
                   onChange={(e) => set("weight_carats", e.target.value)}
                   placeholder="0.00"
@@ -532,7 +527,7 @@ export default function AddListing() {
                 />
               </FieldLabelled>
               <FieldLabelled label="Colour">
-                <GlassInput
+                <GlassInput {...fieldGlass}
                   value={form.color}
                   onChange={(e) => set("color", e.target.value)}
                   placeholder="Royal blue"
@@ -581,7 +576,7 @@ export default function AddListing() {
                   <GlassAccordionContent>
                     <div className="space-y-3">
                       <FieldLabelled label="Origin / provenance">
-                        <GlassInput
+                        <GlassInput {...fieldGlass}
                           value={form.origin}
                           onChange={(e) => set("origin", e.target.value)}
                           placeholder="Ceylon, Sri Lanka"
@@ -674,15 +669,6 @@ export default function AddListing() {
               </GlassButton>
             </div>
 
-            <button
-              type="button"
-              onClick={toggleSound}
-              aria-pressed={soundOn}
-              className="mx-auto flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground"
-            >
-              {soundOn ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
-              Signature sound {soundOn ? "on" : "off"}
-            </button>
           </div>
         )}
       </div>
@@ -705,14 +691,28 @@ export default function AddListing() {
             </p>
           )}
           {stage === 2 ? (
-            <GemstonePublishButton
-              disabled={nextDisabled}
+            <GlassActionButton
+              size="lg"
+              material="tinted"
+              className="w-full bg-[#00a86b] text-white hover:bg-[#00935e]"
               pendingLabel="Publishing"
               successLabel="Published"
               errorLabel="Couldn't publish — try again"
-              onPublish={publish}
-              onSuccess={(result) => navigate(result.destination, { replace: true })}
-            />
+              onAction={publish}
+              onPointerDown={() => {
+                if (!nextDisabled) haptic("light");
+              }}
+              disabled={nextDisabled}
+              sweep={{
+                from: "center",
+                colors: EMERALD,
+                change: () => {
+                  if (publishDestination.current) navigate(publishDestination.current, { replace: true });
+                },
+              }}
+            >
+              Publish listing
+            </GlassActionButton>
           ) : (
             <div className="glass-frost rounded-full p-1.5">
               <GlassButton
