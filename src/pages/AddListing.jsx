@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Textarea } from "@/components/ui/textarea";
-import { ChevronLeft, X, FileText, ChevronRight } from "lucide-react";
+import { FileText, ChevronRight } from "lucide-react";
 import { GlassSelect } from "@/components/liquid-glass/glass-select";
 import { GlassInput } from "@/components/liquid-glass/glass-input";
 import { GlassButton } from "@/components/liquid-glass/glass-button";
@@ -23,6 +23,7 @@ import {
   GlassDialogTitle,
 } from "@/components/liquid-glass/glass-dialog";
 import PhotoStudio from "@/components/listings/PhotoStudio";
+import ListingStepHeader from "@/components/listings/ListingStepHeader";
 import ListingPreview from "@/components/listings/ListingPreview";
 import FieldLabelled from "@/components/listings/FieldLabelled";
 import CertificateSection from "@/components/listings/CertificateSection";
@@ -434,62 +435,7 @@ export default function AddListing() {
   return (
     <div className="listing-enter -mx-4 flex min-h-full flex-col px-4 sm:-mx-6 sm:px-6" onFocusCapture={onFocusCapture}>
       {/* ------------------------------- header -------------------------------- */}
-      <header className="pt-1">
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={back}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-foreground/80 transition-colors hover:bg-secondary"
-            aria-label={stage > 0 ? "Back" : "Close"}
-          >
-            <ChevronLeft className="h-5 w-5" />
-          </button>
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate text-[17px] font-bold leading-tight">New listing</h1>
-            <p className="text-[11px] text-muted-foreground">
-              {STAGE_NAMES[stage]} · step {stage + 1} of 3
-            </p>
-          </div>
-          <span className="w-16 text-right text-[10px] font-medium text-muted-foreground" aria-live="polite">
-            {draftLabel}
-          </span>
-          <button
-            type="button"
-            onClick={requestLeave}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-foreground/80 transition-colors hover:bg-secondary"
-            aria-label="Close listing editor"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-
-        {/* progress: real required-field completion */}
-        <div className="mt-3 flex items-center gap-3">
-          <div
-            className="h-1.5 flex-1 overflow-hidden rounded-full bg-secondary"
-            role="progressbar"
-            aria-valuenow={progress}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label="Listing completion"
-          >
-            <div
-              className="h-full rounded-full bg-primary transition-[width] duration-500 ease-out"
-              style={{ width: `${progress}%` }}
-            />
-          </div>
-          <div className="flex shrink-0 gap-1" aria-hidden="true">
-            {requirements.map((r, i) => (
-              <span
-                key={r.key}
-                className={`h-1.5 w-1.5 rounded-full transition-colors duration-300 ${
-                  r.done ? "bg-primary" : "bg-muted-foreground/25"
-                } ${i === stage ? "scale-125" : ""}`}
-              />
-            ))}
-          </div>
-        </div>
-      </header>
+      <ListingStepHeader stage={stage} onBack={back} onClose={requestLeave} />
 
       {/* -------------------------------- stages -------------------------------- */}
       <div className="flex-1 pt-4" style={{ paddingBottom: `calc(8rem + ${keyboardInset}px)` }}>
@@ -714,17 +660,15 @@ export default function AddListing() {
               Publish listing
             </GlassActionButton>
           ) : (
-            <div className="glass-frost rounded-full p-1.5">
-              <GlassButton
-                material="tinted" className="w-full bg-[#00a86b] text-white hover:bg-[#00935e]"
-                size="lg"
-                onClick={next}
-                disabled={nextDisabled}
-              >
-                {nextLabel}
-                <ChevronRight className="h-4 w-4" />
-              </GlassButton>
-            </div>
+            <GlassButton
+              material="tinted" className="w-full bg-[#00a86b] text-white hover:bg-[#00935e]"
+              size="lg"
+              onClick={next}
+              disabled={nextDisabled}
+            >
+              {nextLabel}
+              <ChevronRight className="h-4 w-4" />
+            </GlassButton>
           )}
         </div>
       </div>

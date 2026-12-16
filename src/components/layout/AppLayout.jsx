@@ -62,7 +62,7 @@ export default function AppLayout() {
   return (
     <AppLockGate>
       <div id="app-shell" className="fixed inset-0 flex flex-col overflow-hidden bg-background">
-        <AppHeader />
+        {pathname !== "/add" && <AppHeader />}
 
         <div className="pointer-events-none absolute inset-x-0 top-0 z-40">
           <OfflineBanner />
@@ -75,7 +75,7 @@ export default function AppLayout() {
           ref={scrollRef}
           className="app-scroll"
           style={{
-            paddingTop: "calc(var(--safe-top) + var(--header-h) + 1rem)",
+            paddingTop: pathname === "/add" ? "calc(var(--safe-top) + 0.75rem)" : "calc(var(--safe-top) + var(--header-h) + 1rem)",
             paddingBottom: "calc(var(--safe-bottom) + var(--tabbar-h) + 1.5rem)",
             paddingLeft: "var(--safe-left)",
             paddingRight: "var(--safe-right)",

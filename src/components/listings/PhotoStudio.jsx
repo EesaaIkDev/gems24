@@ -15,6 +15,7 @@ import {
 import { GlassButton } from "@/components/liquid-glass/glass-button";
 import { GlassLayer } from "@/components/liquid-glass/glass-layer";
 import { haptic } from "@/lib/despia";
+import PhotoEmptyState from "@/components/listings/PhotoEmptyState";
 import { useToast } from "@/components/ui/use-toast";
 
 const THUMB = 76; // px, matches w-[4.75rem]
@@ -161,31 +162,8 @@ export default function PhotoStudio({ media }) {
   /* ------------------------------ empty state ------------------------------ */
   if (!real.length) {
     return (
-      <div className="listing-enter">
-        <div
-          data-glass-host=""
-          className="relative flex flex-col items-center gap-4 overflow-visible rounded-3xl border border-border/60 px-6 pb-7 pt-8 text-center"
-        >
-          <GlassLayer material="tinted" pull={false} swell={false} />
-          <div className="glass-emerald flex h-16 w-16 items-center justify-center rounded-2xl">
-            <Gem className="h-8 w-8 text-white" strokeWidth={1.75} />
-          </div>
-          <div>
-            <h2 className="text-lg font-bold">Showcase your stone</h2>
-            <p className="mx-auto mt-1 max-w-[16rem] text-[13px] leading-relaxed text-muted-foreground">
-              Well-lit, true-to-colour photos sell stones. The first photo becomes the cover.
-            </p>
-          </div>
-          <div className="flex w-full flex-col gap-2 sm:flex-row">
-            <GlassButton material="tinted" className="w-full bg-[#00a86b] text-white hover:bg-[#00935e]" onClick={() => galleryRef.current?.click()}>
-              <ImagePlus className="h-4 w-4" /> Choose photos
-            </GlassButton>
-            <GlassButton className="w-full" onClick={() => cameraRef.current?.click()}>
-              <Camera className="h-4 w-4" /> Take photo
-            </GlassButton>
-          </div>
-          <p className="text-[11px] text-muted-foreground">JPG, PNG or WebP · up to 15 MB each</p>
-        </div>
+      <div>
+        <PhotoEmptyState onChoose={() => galleryRef.current?.click()} onTake={() => cameraRef.current?.click()} />
 
         <input ref={galleryRef} type="file" accept="image/jpeg,image/png,image/webp" multiple className="hidden" onChange={onFiles} />
         <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={onFiles} />
