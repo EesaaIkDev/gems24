@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { hasResumeListing, clearResumeListing } from "@/lib/resumeListing";
 import BottomSheet from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { Building2, CalendarClock, Crown, Settings2, Ticket, TriangleAlert } from "lucide-react";
@@ -55,6 +56,17 @@ export default function Subscription() {
   const [trimOnly, setTrimOnly] = useState(false);
   const [listings, setListings] = useState([]);
   const lastRank = useRef(null);
+  const navigate = useNavigate();
+  const [resumeListing] = useState(hasResumeListing);
+
+  // After the success animation, a trader who upgraded mid-listing goes back to publish it.
+  const finishSplash = useCallback(() => {
+    setSplash(null);
+    if (hasResumeListing()) {
+      clearResumeListing();
+      navigate("/add");
+    }
+  }, [navigate]);
 
   const loadListings = useCallback(async () => {
     if (!trader?.id) return;
@@ -167,6 +179,11 @@ export default function Subscription() {
         </div>
         {tier !== "none" && !pending && trader?.plan_renews_at && (
           <p className="mt-2 text-xs text-muted-foreground">Billed every 3 months · next renewal {renewalLabel(trader)}</p>
+        )}
+        {resumeListing && (
+          <p className="mx-auto mt-4 max-w-sm rounded-xl border border-primary/40 bg-accent px-3 py-2 text-[13px] text-accent-foreground">
+            Your listing is saved as a draft. Choose a plan and we'll take you straight back to publish it.
+          </p>
         )}
       </div>
 
@@ -352,7 +369,7 @@ export default function Subscription() {
       )}
 
       {splash && (
-        <SuccessSplash title={splash.title} subtitle={splash.subtitle} onDone={() => setSplash(null)} />
+        <SuccessSplash title={splash.title} subtitle={splash.subtitle} onDone={finishSplash} />
       )}
     </div>
   );

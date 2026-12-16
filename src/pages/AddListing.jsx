@@ -34,7 +34,7 @@ import useGlassLite from "@/hooks/useGlassLite";
 import usePopularDefaults from "@/hooks/usePopularDefaults";
 import useMediaItems from "@/hooks/useMediaItems";
 import useKeyboardFieldScroll from "@/hooks/useKeyboardFieldScroll";
-import LimitChoice from "@/components/subscription/LimitChoice";
+import { markResumeListing } from "@/lib/resumeListing";
 import { GEM_TYPES, TREATMENTS, cap, isBusiness } from "@/lib/gems";
 import { effectiveLimit } from "@/lib/referral";
 import { heldLevel, isVerified } from "@/lib/verification";
@@ -387,14 +387,24 @@ export default function AddListing() {
       />
     );
 
+  // Anyone can build a listing; a free slot is only needed to publish it.
+  // The cached profile can lag behind a new plan, so wait for the server.
   const limit = effectiveLimit(trader);
-  // The cached profile can lag behind a new plan: never show the limit screen
-  // until the server has confirmed it.
-  if (!synced && (limit <= 0 || activeCount === null || activeCount >= limit)) return <Spinner />;
-  if (limit <= 0) return <LimitChoice trader={trader} active={0} limit={0} />;
-  if (activeCount === null) return <Spinner />;
-  if (activeCount >= limit)
-    return <LimitChoice trader={trader} active={activeCount} limit={limit} />;
+  const limitKnown = synced && activeCount !== null;
+  const atLimit = limitKnown && activeCount >= limit;
+
+  const saveAndUpgrade = async () => {
+    haptic("light");
+    await saveListingDraft(user.id, {
+      stage: 2,
+      form,
+      publishKey,
+      photoItems: photos.snapshot(),
+      certItems: certs.snapshot(),
+    });
+    markResumeListing();
+    navigate("/subscription");
+  };
 
   const draftLabel =
     draftStatus === "saving"
@@ -421,7 +431,7 @@ export default function AddListing() {
   const nextDisabled =
     (stage === 0 && !canLeaveStage0) ||
     (stage === 1 && !canLeaveStage1) ||
-    (stage === 2 && (photos.hasPending || certs.hasPending || photos.errored.length > 0 || failedCerts.length > 0));
+    (stage === 2 && (!limitKnown || photos.hasPending || certs.hasPending || photos.errored.length > 0 || failedCerts.length > 0));
 
   // Labs this trader has used before float to the top of the picker —
   // suggestions only; the seller still chooses per certificate.
@@ -639,7 +649,25 @@ export default function AddListing() {
               {publishError}
             </p>
           )}
-          {stage === 2 ? (
+          {stage === 2 && atLimit ? (
+            <>
+              <p className="mb-1.5 text-center text-[11px] font-medium text-muted-foreground">
+                {limit > 0
+                  ? `All ${limit} of your listing slots are in use — upgrade to publish this one.`
+                  : "Choose a plan to publish this listing."}
+              </p>
+              <GlassButton
+                material="tinted"
+                className="w-full bg-[#00a86b] text-white hover:bg-[#00935e]"
+                size="lg"
+                onClick={saveAndUpgrade}
+                disabled={photos.hasPending || certs.hasPending || photos.errored.length > 0 || failedCerts.length > 0}
+              >
+                Save draft & upgrade
+                <ChevronRight className="h-4 w-4" />
+              </GlassButton>
+            </>
+          ) : stage === 2 ? (
             <GlassActionButton
               size="lg"
               material="tinted"
