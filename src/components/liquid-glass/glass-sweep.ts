@@ -846,6 +846,12 @@ function turnBehindWave({ point, keep, under, span, above, work, change, S, from
     phase = 'turn'
     // The page under the lean is about to be another page: its picture stays as it is.
     lean?.still()
+    // No view transitions (older iOS webviews): turn the page, then the wave crosses the new one.
+    if (typeof document.startViewTransition !== 'function') {
+      document.body.appendChild(canvas)
+      void alone(Promise.resolve().then(change))
+      return
+    }
     take(0, 'content')
     document.body.appendChild(canvas)
     unname(unnamed)
@@ -1067,6 +1073,8 @@ let playing = false
 
 /** Whether a sweep can play here and now: not on a hidden page, not under reduced motion, and with view transitions. */
 const canSweep = () => typeof document !== 'undefined' && !document.hidden && typeof document.startViewTransition === 'function' && !matchMedia('(prefers-reduced-motion: reduce)').matches
+/** The wave needs no view transition: without one it crosses the new page alone (see `turn` in turnBehindWave). */
+const canWave = () => typeof document !== 'undefined' && !document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /**
  * The page's lean towards a point, around what was pressed. That one is left as it is, live, and
@@ -1166,11 +1174,11 @@ export function sweepPage({ at: point, keep, under = keep, span, above, tune, wo
   // A slide may have the page leaning already: that lean is this sweep's from here on.
   const taken = pulled
   pulled = null
-  const engine = canSweep() && !playing ? getGlassEngine() : null
+  const engine = canWave() && !playing ? getGlassEngine() : null
   // The wave, where it can be drawn (WebGL2); the band where it cannot.
   const w = engine && S.look === 'wave' ? waveOf() : null
   if (engine && w) return turnBehindWave({ point, keep, under, span, above, work, change, S, from, colors: given?.length ? given : null, taken, engine, w })
-  const b = engine && bandOf()
+  const b = engine && canSweep() && bandOf()
   if (!engine || !b) {
     taken?.lean.end()
     return false

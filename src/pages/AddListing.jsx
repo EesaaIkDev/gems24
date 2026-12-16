@@ -417,7 +417,7 @@ export default function AddListing() {
   const nextDisabled =
     (stage === 0 && !canLeaveStage0) ||
     (stage === 1 && !canLeaveStage1) ||
-    (stage === 2 && (saving || photos.hasPending || certs.hasPending || photos.errored.length > 0 || failedCerts.length > 0));
+    (stage === 2 && (photos.hasPending || certs.hasPending || photos.errored.length > 0 || failedCerts.length > 0));
 
   // Labs this trader has used before float to the top of the picker —
   // suggestions only; the seller still chooses per certificate.
