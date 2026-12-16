@@ -33,11 +33,11 @@ function CertThumb({ item }) {
   const previewable =
     kind && kind !== "pdf" && item.preview && /^(blob:|https?:)/.test(item.preview);
   if (previewable) {
-    return <Image src={item.preview} alt={item.name} className="h-12 w-12 rounded-lg object-cover" />;
+    return <Image src={item.preview} alt={item.name} className="h-14 w-14 rounded-xl object-cover" />;
   }
   return (
-    <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-secondary">
-      <FileText className="h-5 w-5 text-muted-foreground" />
+    <div className="flex h-14 w-14 items-center justify-center rounded-xl border border-border/70 bg-secondary/70">
+      <FileText className="h-6 w-6 text-muted-foreground" />
     </div>
   );
 }
@@ -49,12 +49,12 @@ function CertRow({ item, labOptions, onPatch, onRetry, onRemove, onReplace, onVi
   const ready = item.status === "ready";
 
   return (
-    <div className="rounded-xl border border-border/70 bg-secondary/40 p-3">
-      <div className="flex items-center gap-2.5">
+    <div className="rounded-2xl border border-border bg-card p-3 shadow-sm">
+      <div className="flex items-center gap-3">
         <CertThumb item={item} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-[13px] font-semibold">{item.name}</p>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="truncate text-[11px] text-muted-foreground">
             {item.type === "application/pdf" ? "PDF" : item.type?.replace("image/", "").toUpperCase() || "File"}
             {" · "}
             {fmtSize(item.size)}
@@ -141,21 +141,24 @@ function CertRow({ item, labOptions, onPatch, onRetry, onRemove, onReplace, onVi
       )}
 
       {ready && (
-        <div className="mt-2 flex items-center gap-3">
+        <div className="mt-3 flex items-center gap-4">
           <button
             type="button"
             onClick={onView}
             className="flex items-center gap-1 text-[11px] font-semibold text-primary"
           >
-            <Eye className="h-3.5 w-3.5" /> View
+            <Eye className="h-3.5 w-3.5" /> Preview
           </button>
           <button
             type="button"
             onClick={() => onReplace(item.id)}
             className="text-[11px] font-medium text-muted-foreground"
           >
-            Replace file
+            Replace
           </button>
+          <span className="ml-auto text-[10px] font-medium uppercase tracking-wide text-muted-foreground/70">
+            Seller provided
+          </span>
         </div>
       )}
     </div>
@@ -166,7 +169,7 @@ function CertRow({ item, labOptions, onPatch, onRetry, onRemove, onReplace, onVi
  * "Gemstone certification" — optional seller-provided lab reports.
  * `media` is a useMediaItems instance; metadata lives on item.meta.
  */
-export default function CertificateSection({ media, labOptions = LABORATORIES, listingId }) {
+export default function CertificateSection({ media, labOptions = LABORATORIES, listingId = null }) {
   const { items, addFiles, retry, remove, replace, patch, clearTransient } = media;
   const { toast } = useToast();
   const fileRef = useRef(null);

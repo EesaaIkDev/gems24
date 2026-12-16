@@ -124,6 +124,10 @@
       "default": [],
       "description": "Seller-provided lab reports (PDF/JPG/PNG). Public with the listing; never presented as independently verified."
     },
+    "publish_key": {
+      "type": "string",
+      "description": "Client-generated idempotency key for publish retries. Reused while a publish is pending or failed; never shown publicly."
+    },
     "gemstone_type": {
       "type": "string",
       "enum": [

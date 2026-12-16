@@ -120,9 +120,10 @@ export async function mergeRows(entity, serverRows) {
 
 export async function addJob(job) {
   try {
-    await tx(OUTBOX, "readwrite", (s) => s.add({ ...job, at: Date.now() }));
+    return await tx(OUTBOX, "readwrite", (s) => wrap(s.add({ ...job, at: Date.now() })));
   } catch {
     /* ignore */
+    return null;
   }
 }
 
