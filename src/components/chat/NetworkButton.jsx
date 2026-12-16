@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Check, Clock, MessageCircle, UserPlus } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button as GlassCapableButton, buttonVariants } from "@/components/ui/button";
 import { findOrCreateConversation } from "@/lib/chat";
 import {
   canMessage,
@@ -19,7 +19,14 @@ import { openAuthGate } from "@/lib/authGate";
  * trader has to accept — nobody is connected automatically. Once accepted the
  * same button opens the chat.
  */
-export default function NetworkButton({ viewerId, other, connection, context, className = "", size }) {
+// `flat`: a solid button without the WebGL glass layer — for long scrolling lists like the feed,
+// where many live glass canvases repaint during scroll and can bleed into neighbouring cards.
+function FlatButton({ variant, size, className, ...props }) {
+  return <button className={buttonVariants({ variant, size, className })} {...props} />;
+}
+
+export default function NetworkButton({ viewerId, other, connection, context, className = "", size, flat = false }) {
+  const Button = flat ? FlatButton : GlassCapableButton;
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
   const [conn, setConn] = useState(connection ?? null);
