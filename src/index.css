@@ -131,6 +131,32 @@
     --safe-right: var(--safe-area-right, env(safe-area-inset-right, 0px));
     --header-h: 3.5rem;
     --tabbar-h: 3.75rem;
+
+    /* Responsive tokens: fluid between 320px and 430px wide, fixed beyond. */
+    --gutter: clamp(0.875rem, 0.25rem + 3.2vw, 1.5rem);
+    --gap-fluid: clamp(0.5rem, 0.2rem + 1.4vw, 0.875rem);
+    --field-min: 9.5rem;   /* narrowest a side-by-side form field may get */
+  }
+
+  /* Short landscape phones: slimmer chrome so content keeps room. */
+  @media (orientation: landscape) and (max-height: 500px) {
+    :root {
+      --header-h: 3rem;
+      --tabbar-h: 3.25rem;
+    }
+  }
+
+  /* Long words (stone names, emails, URLs) wrap instead of pushing past their box. */
+  body {
+    overflow-wrap: break-word;
+  }
+
+  /* Flex/grid children may shrink below their content; media never exceeds its box. */
+  input, select, textarea, button {
+    min-width: 0;
+  }
+  img, video {
+    max-width: 100%;
   }
 
   * {
@@ -204,6 +230,29 @@
 }
 
 @layer components {
+  /* --- Responsive layout primitives (use these instead of fixed column counts) ---
+     .field-row  side-by-side form fields that stack when each would be narrower
+                 than --field-min (e.g. 320px phones), with no breakpoint needed.
+     .page-x     standard fluid horizontal page padding.
+     .fluid-grid card grid that fits as many columns as space allows. */
+  .field-row {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--field-min)), 1fr));
+  }
+  .field-row > * {
+    min-width: 0;
+  }
+  .page-x {
+    padding-left: var(--gutter);
+    padding-right: var(--gutter);
+  }
+  .fluid-grid {
+    display: grid;
+    gap: var(--gap-fluid);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--grid-min, 8.5rem)), 1fr));
+  }
+
   .app-scroll {
     @apply flex-1 overflow-y-auto overflow-x-hidden;
     overscroll-behavior-y: contain;

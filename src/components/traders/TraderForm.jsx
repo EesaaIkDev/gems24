@@ -113,7 +113,7 @@ export default function TraderForm({ initial = {}, onSave, saving, submitLabel =
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="field-row">
         <div className="space-y-1.5">
           <Label>Country</Label>
           <CountrySelect value={form.country} onChange={(v) => set("country", v)} />

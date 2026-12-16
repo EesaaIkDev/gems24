@@ -275,7 +275,7 @@ export default function ListingEditor() {
           className="w-full"
         />
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="field-row">
           <FieldLabelled label="Weight (carats)">
             <GlassInput {...fieldGlass}
               value={form.weight_carats}
@@ -299,7 +299,7 @@ export default function ListingEditor() {
           </FieldLabelled>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="field-row">
           <GlassSelect
             label="Treatment"
             options={treatmentOptions}

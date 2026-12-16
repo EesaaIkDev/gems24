@@ -51,7 +51,7 @@ export default function BusinessFields({ form, set }) {
         <Input value={form.registration_number} onChange={(e) => set("registration_number", e.target.value)} className="h-11" />
         <p className="text-xs text-muted-foreground">Private — never shown publicly. Speeds up business verification.</p>
       </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="field-row">
         <div className="space-y-1.5">
           <Label>Year founded</Label>
           <Input type="number" placeholder="e.g. 1998" value={form.year_founded} onChange={(e) => set("year_founded", e.target.value)} className="h-11" />

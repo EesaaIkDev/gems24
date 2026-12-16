@@ -42,8 +42,8 @@ export default function ListingCard({ listing }) {
         <span className={`text-[11px] font-semibold uppercase tracking-wide ${STATUS[listing.status] || ""}`}>
           {cap(listing.status)}
         </span>
-        <div className="mt-0.5 flex items-baseline justify-between gap-2">
-          <h3 className="truncate text-[15px] font-bold leading-tight">{cap(listing.gemstone_type)}</h3>
+        <div className="mt-0.5 flex flex-wrap items-baseline justify-between gap-x-2">
+          <h3 className="min-w-0 truncate text-[15px] font-bold leading-tight">{cap(listing.gemstone_type)}</h3>
           <span className="whitespace-nowrap text-[15px] font-bold">{listing.weight_carats} ct</span>
         </div>
         <div className="mb-2.5 mt-2 flex min-w-0 flex-wrap gap-1">

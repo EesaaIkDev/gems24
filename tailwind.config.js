@@ -6,6 +6,14 @@ module.exports = {
     content: ["./index.html", "./src/**/*.{ts,tsx,js,jsx}"],
   theme: {
   	extend: {
+  		/* xs sits between compact (320) and standard (375+) phones. */
+  		screens: { xs: '360px' },
+  		/* Fluid type for headings only — body text keeps its fixed, readable size. */
+  		fontSize: {
+  			'title-fluid': ['clamp(1.125rem, 0.9rem + 1.1vw, 1.375rem)', { lineHeight: '1.2' }],
+  			'display-fluid': ['clamp(1.5rem, 1.1rem + 2vw, 2.125rem)', { lineHeight: '1.1' }]
+  		},
+  		spacing: { gutter: 'var(--gutter)' },
   		borderRadius: {
   			lg: 'var(--radius)',
   			md: 'calc(var(--radius) - 2px)',
