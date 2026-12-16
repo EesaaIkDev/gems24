@@ -374,11 +374,23 @@ export default function AddListing() {
 
   /* --------------------------------- render --------------------------------- */
   if (loading) return <Spinner />;
-  if (!user) return <SignInPrompt title="Log in to add a listing" />;
-  if (!trader) return <SignInPrompt title="Create your trader profile first" cta="Get started" to="/onboarding" />;
+  // The tab bar is hidden on this screen, so every prompt needs its own way out.
+  const goBack = () => (window.history.length > 1 ? navigate(-1) : navigate("/"));
+  if (!user) return <SignInPrompt title="Log in to add a listing" onBack={goBack} />;
+  if (!trader)
+    return (
+      <SignInPrompt
+        title="Create your trader profile first"
+        cta="Get started"
+        to="/onboarding"
+        showLogin={false}
+        onBack={goBack}
+      />
+    );
   if (trader.account_type === "buyer")
     return (
       <SignInPrompt
+        onBack={goBack}
         title="Listings are for trader accounts"
         description="Buyer accounts can browse and message traders. Switch to a trader account from your profile to start listing."
         cta="Go to profile"
