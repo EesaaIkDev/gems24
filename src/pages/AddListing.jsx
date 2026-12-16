@@ -480,7 +480,7 @@ export default function AddListing() {
     .join(" · ");
 
   return (
-    <div className="listing-enter -mx-4 flex min-h-full flex-col px-4 sm:-mx-6 sm:px-6" onFocusCapture={onFocusCapture}>
+    <div className="listing-enter page-x flex min-h-full flex-col" onFocusCapture={onFocusCapture}>
       {/* ------------------------------- header -------------------------------- */}
       <ListingStepHeader stage={stage} onBack={back} onClose={requestLeave} />
 
