@@ -10,6 +10,8 @@ export default function useCurrentTrader() {
   const [user, setUser] = useState(null);
   const [trader, setTrader] = useState(null);
   const [loading, setLoading] = useState(true);
+  // True once the server (not just the local cache) has answered.
+  const [synced, setSynced] = useState(false);
 
   const load = useCallback(async () => {
     let me = null;
@@ -22,11 +24,13 @@ export default function useCurrentTrader() {
       // Offline (or logged out): a cached user is a rendering hint only.
       if (navigator.onLine === false) {
         setLoading(false);
+        setSynced(true);
         return;
       }
       setUser(null);
       setTrader(null);
       setLoading(false);
+      setSynced(true);
       return;
     }
     setUser(me);
@@ -40,6 +44,7 @@ export default function useCurrentTrader() {
       /* keep whatever the cache gave us */
     }
     setLoading(false);
+    setSynced(true);
   }, []);
 
   useEffect(() => {
@@ -63,5 +68,5 @@ export default function useCurrentTrader() {
     };
   }, [load]);
 
-  return { user, trader, loading, reload: load };
+  return { user, trader, loading, synced, reload: load };
 }

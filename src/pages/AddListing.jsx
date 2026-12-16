@@ -84,7 +84,7 @@ function draftHasContent(d) {
 
 export default function AddListing() {
   const navigate = useNavigate();
-  const { user, trader, loading } = useCurrentTrader();
+  const { user, trader, loading, synced } = useCurrentTrader();
   const popular = usePopularDefaults();
 
   const photos = useMediaItems({ validate: photoFileError, upload: uploadPhotoFile });
@@ -388,6 +388,9 @@ export default function AddListing() {
     );
 
   const limit = effectiveLimit(trader);
+  // The cached profile can lag behind a new plan: never show the limit screen
+  // until the server has confirmed it.
+  if (!synced && (limit <= 0 || activeCount === null || activeCount >= limit)) return <Spinner />;
   if (limit <= 0) return <LimitChoice trader={trader} active={0} limit={0} />;
   if (activeCount === null) return <Spinner />;
   if (activeCount >= limit)
