@@ -420,3 +420,26 @@
     scroll-behavior: auto !important;
   }
 }
+/* Listing studio entrance: the creation screen emerges from the Add button —
+   a short rise with a soft settle, replayed per stage. */
+@keyframes listing-enter {
+  from { opacity: 0; transform: translateY(18px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.listing-enter {
+  animation: listing-enter 480ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+/* A newly added photo settles into the tray like a placed stone. */
+@keyframes media-thumb-in {
+  from { opacity: 0; transform: scale(0.6); }
+  60% { opacity: 1; transform: scale(1.06); }
+  to { opacity: 1; transform: scale(1); }
+}
+.media-thumb-in {
+  animation: media-thumb-in 380ms cubic-bezier(0.34, 1.4, 0.64, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .listing-enter, .media-thumb-in { animation: none; }
+}

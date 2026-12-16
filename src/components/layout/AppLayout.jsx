@@ -38,7 +38,7 @@ export default function AppLayout() {
     "/welcome",
     "/join",
     "/oauth/consent",
-  ].some((path) => pathname.startsWith(path)) || (pathname.startsWith("/messages/") && pathname !== "/messages");
+  ].some((path) => pathname.startsWith(path)) || pathname === "/add" || (pathname.startsWith("/messages/") && pathname !== "/messages");
 
   // Pull down at the top of any page to refetch everything on screen.
   const refreshApp = useCallback(async () => {

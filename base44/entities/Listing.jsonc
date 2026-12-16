@@ -89,6 +89,41 @@
       },
       "default": []
     },
+    "certificates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "file_uri": {
+            "type": "string",
+            "description": "Private-storage URI (private/...). Never a public URL — viewing goes through the certFileUrl function."
+          },
+          "file_name": {
+            "type": "string"
+          },
+          "mime_type": {
+            "type": "string"
+          },
+          "file_size": {
+            "type": "number"
+          },
+          "lab": {
+            "type": "string"
+          },
+          "report_number": {
+            "type": "string"
+          },
+          "report_date": {
+            "type": "string"
+          },
+          "uploaded_at": {
+            "type": "string"
+          }
+        }
+      },
+      "default": [],
+      "description": "Seller-provided lab reports (PDF/JPG/PNG). Public with the listing; never presented as independently verified."
+    },
     "gemstone_type": {
       "type": "string",
       "enum": [

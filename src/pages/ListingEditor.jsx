@@ -8,15 +8,25 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ArrowLeft } from "lucide-react";
 import PhotoUploader from "@/components/listings/PhotoUploader";
+import CertificateSection from "@/components/listings/CertificateSection";
 import Spinner from "@/components/common/Spinner";
 import SignInPrompt from "@/components/common/SignInPrompt";
 import useCurrentTrader from "@/hooks/useCurrentTrader";
+import useMediaItems from "@/hooks/useMediaItems";
 import { GEM_TYPES, TREATMENTS, cap, isBusiness } from "@/lib/gems";
 import { effectiveLimit } from "@/lib/referral";
 import { heldLevel, isVerified } from "@/lib/verification";
 import { createRecord, updateRecord } from "@/lib/offlineSync";
 import { haptic } from "@/lib/despia";
 import useOnline from "@/hooks/useOnline";
+import {
+  LABORATORIES,
+  certFileError,
+  certsPayload,
+  certToMeta,
+  uploadCertificateFile,
+} from "@/lib/certificates";
+import { getListingPrefs, recordListingPrefs } from "@/lib/listingPrefs";
 
 const EMPTY = {
   photos: [],
@@ -38,11 +48,36 @@ export default function ListingEditor() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [blocked, setBlocked] = useState(false);
+  const [prefs, setPrefs] = useState({ origins: [], labs: [] });
+
+  // Certificates use the same upload queue + section as the creation flow.
+  const certs = useMediaItems({ validate: certFileError, upload: uploadCertificateFile });
+
+  useEffect(() => {
+    if (user?.id) setPrefs(getListingPrefs(user.id));
+  }, [user?.id]);
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
   useEffect(() => {
-    if (id) base44.entities.Listing.get(id).then((l) => setForm({ ...EMPTY, ...l }));
+    if (!id) return;
+    base44.entities.Listing.get(id).then((l) => {
+      setForm({ ...EMPTY, ...l });
+      // Hydrate stored certificates as ready items so owners can view,
+      // update metadata, replace or remove them.
+      certs.restore(
+        (l?.certificates || []).map((c) => ({
+          id: c.file_uri,
+          name: c.file_name || "certificate",
+          type: c.mime_type || "",
+          size: c.file_size || 0,
+          url: c.file_uri,
+          status: "ready",
+          meta: certToMeta(c),
+        }))
+      );
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
   useEffect(() => {
@@ -60,11 +95,25 @@ export default function ListingEditor() {
       haptic("error");
       return;
     }
+    if (certs.hasPending) {
+      setError("Certificates are still uploading — give them a moment.");
+      haptic("warning");
+      return;
+    }
+    if (certs.errored.length) {
+      setError("A certificate failed to upload. Retry it or remove it before saving.");
+      haptic("warning");
+      return;
+    }
     haptic("heavy");
     setError("");
     setSaving(true);
+    const certificates = certsPayload(certs.ready);
     const payload = {
       photos: form.photos,
+      // Ready certificate items → stored metadata; removed items are dropped,
+      // untouched ones are preserved exactly.
+      certificates,
       gemstone_type: form.gemstone_type,
       weight_carats: Number(form.weight_carats),
       color: form.color,
@@ -82,9 +131,17 @@ export default function ListingEditor() {
     // Optimistic write — queued in the outbox when the network is unavailable.
     if (id) await updateRecord("Listing", id, payload);
     else await createRecord("Listing", payload);
+    recordListingPrefs(user.id, {
+      origin: form.origin,
+      labs: certificates.map((c) => c.lab).filter((l) => l && l !== "Other"),
+    });
     haptic("success");
     navigate("/profile", { replace: true });
   };
+
+  // Labs this trader has used before float to the top of the picker.
+  const recentLabs = (prefs.labs || []).filter((l) => LABORATORIES.includes(l));
+  const labOptions = [...recentLabs, ...LABORATORIES.filter((l) => !recentLabs.includes(l))];
 
   if (loading) return <Spinner />;
   if (!user) return <SignInPrompt title="Log in to create a listing" />;
@@ -175,6 +232,17 @@ export default function ListingEditor() {
               <SelectItem value="sold">Sold</SelectItem>
             </SelectContent>
           </Select>
+        </div>
+
+        {/* Enter inside certificate fields must not submit the whole form. */}
+        <div
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && ["INPUT", "TEXTAREA"].includes(e.target.tagName)) e.preventDefault();
+          }}
+        >
+          {/* No listingId: newly added certificates are not on the listing
+              yet — the viewer falls back to the owner's authenticated path. */}
+          <CertificateSection media={certs} labOptions={labOptions} />
         </div>
 
         {error && <p className="text-sm text-destructive">{error}</p>}
