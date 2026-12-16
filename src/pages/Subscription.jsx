@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { hasResumeListing, clearResumeListing } from "@/lib/resumeListing";
 import BottomSheet from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
@@ -56,17 +56,14 @@ export default function Subscription() {
   const [trimOnly, setTrimOnly] = useState(false);
   const [listings, setListings] = useState([]);
   const lastRank = useRef(null);
-  const navigate = useNavigate();
-  const [resumeListing] = useState(hasResumeListing);
+  const [resumeListing, setResumeListing] = useState(hasResumeListing);
 
-  // After the success animation, a trader who upgraded mid-listing goes back to publish it.
+  // Once the upgrade lands, the "draft saved" note has done its job.
   const finishSplash = useCallback(() => {
     setSplash(null);
-    if (hasResumeListing()) {
-      clearResumeListing();
-      navigate("/add");
-    }
-  }, [navigate]);
+    clearResumeListing();
+    setResumeListing(false);
+  }, []);
 
   const loadListings = useCallback(async () => {
     if (!trader?.id) return;
@@ -182,7 +179,7 @@ export default function Subscription() {
         )}
         {resumeListing && (
           <p className="mx-auto mt-4 max-w-sm rounded-xl border border-primary/40 bg-accent px-3 py-2 text-[13px] text-accent-foreground">
-            Your listing is saved as a draft. Choose a plan and we'll take you straight back to publish it.
+            Your listing is saved as a draft. Choose a plan, then open Add listing to publish it.
           </p>
         )}
       </div>
