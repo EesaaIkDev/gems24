@@ -4,7 +4,6 @@ import {
   Camera,
   ChevronLeft,
   ChevronRight,
-  Gem,
   ImagePlus,
   Loader2,
   RefreshCw,
@@ -13,7 +12,6 @@ import {
   X,
 } from "lucide-react";
 import { GlassButton } from "@/components/liquid-glass/glass-button";
-import { GlassLayer } from "@/components/liquid-glass/glass-layer";
 import { haptic } from "@/lib/despia";
 import PhotoEmptyState from "@/components/listings/PhotoEmptyState";
 import { useToast } from "@/components/ui/use-toast";

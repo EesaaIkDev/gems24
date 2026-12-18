@@ -2,11 +2,11 @@ import { useEffect, useState } from "react";
 
 const KEY = "gems24-theme";
 
-/** Saved choice wins; otherwise follow the device's appearance. */
+/** Saved choice wins; otherwise default to light mode on first install. */
 export function prefersDark() {
   const saved = localStorage.getItem(KEY);
   if (saved) return saved === "dark";
-  return window.matchMedia("(prefers-color-scheme: dark)").matches;
+  return false;
 }
 
 export default function useTheme() {
