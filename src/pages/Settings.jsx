@@ -68,12 +68,17 @@ export default function Settings() {
           icon={LifeBuoy}
           label="Contact support"
           description="Send us a message and we'll reply by email."
-          onClick={() => (user ? setSupportOpen(true) : base44.auth.redirectToLogin(window.location.href))}
+          onClick={() => setSupportOpen(true)}
         >
           <ChevronRight className="h-4 w-4 text-muted-foreground" />
         </SettingsRow>
       </SettingsGroup>
-      <SupportSheet open={supportOpen} onOpenChange={setSupportOpen} />
+      <SupportSheet
+        open={supportOpen}
+        onOpenChange={setSupportOpen}
+        isGuest={!user}
+        contactEmail={trader?.contact_email || user?.email}
+      />
 
       <SettingsGroup title="Legal">
         <SettingsRow as={Link} to="/terms" icon={FileText} label="Terms of Service">

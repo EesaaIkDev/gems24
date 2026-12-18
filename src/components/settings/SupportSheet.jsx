@@ -3,13 +3,15 @@ import { base44 } from "@/api/base44Client";
 import BottomSheet from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import { CheckCircle2 } from "lucide-react";
 import { haptic } from "@/lib/despia";
 
 const TOPICS = ["Account", "Subscription & billing", "Listings", "Verification", "Messages", "Something else"];
 
 /** Contact-support form: the message is emailed to the Gems24 support inbox. */
-export default function SupportSheet({ open, onOpenChange }) {
+export default function SupportSheet({ open, onOpenChange, isGuest, contactEmail }) {
+  const [email, setEmail] = useState("");
   const [topic, setTopic] = useState("");
   const [message, setMessage] = useState("");
   const [status, setStatus] = useState("idle"); // idle|sending|sent
@@ -28,7 +30,7 @@ export default function SupportSheet({ open, onOpenChange }) {
     setError("");
     setStatus("sending");
     try {
-      await base44.functions.invoke("contactSupport", { topic, message });
+      await base44.functions.invoke("contactSupport", { topic, message, ...(isGuest ? { email } : {}) });
       haptic("success");
       setStatus("sent");
     } catch (e) {
@@ -38,7 +40,11 @@ export default function SupportSheet({ open, onOpenChange }) {
     }
   };
 
-  const canSend = topic && message.trim().length >= 10 && status === "idle";
+  const emailOk = !isGuest || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  const canSend = topic && emailOk && message.trim().length >= 10 && status === "idle";
+  const replyNote = isGuest
+    ? "Be sure to check your emails for the support team's response."
+    : `Check ${contactEmail} for the support team's response!`;
 
   return (
     <BottomSheet open={open} onOpenChange={close} title="Contact support">
@@ -46,11 +52,25 @@ export default function SupportSheet({ open, onOpenChange }) {
         <div className="py-10 text-center">
           <CheckCircle2 className="mx-auto h-10 w-10 text-primary" />
           <p className="mt-3 font-heading text-lg font-semibold">Message sent</p>
-          <p className="mt-1 text-sm text-muted-foreground">We'll reply to your account email as soon as we can.</p>
+          <p className="mt-1 break-words text-sm text-muted-foreground">{replyNote}</p>
           <Button className="mt-6 w-full" onClick={() => close(false)}>Done</Button>
         </div>
       ) : (
         <div className="mx-auto max-w-md space-y-4">
+          {isGuest && (
+            <div>
+              <p className="mb-2 text-sm font-medium">Your email</p>
+              <Input
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                className="h-11 rounded-xl"
+              />
+            </div>
+          )}
           <div>
             <p className="mb-2 text-sm font-medium">What do you need help with?</p>
             <div className="flex flex-wrap gap-2">
