@@ -194,6 +194,15 @@ export async function connectionBetween(base44: any, a: string, b: string) {
   return [...(x || []), ...(y || [])][0] ?? null;
 }
 
+/** True when either trader has blocked the other. */
+export async function blockedBetween(base44: any, a: string, b: string) {
+  const [x, y] = await Promise.all([
+    base44.asServiceRole.entities.Block.filter({ blocker_trader_id: a, blocked_trader_id: b }),
+    base44.asServiceRole.entities.Block.filter({ blocker_trader_id: b, blocked_trader_id: a }),
+  ]);
+  return (x?.length || 0) + (y?.length || 0) > 0;
+}
+
 /**
  * The caller's own trader row, resolved from the authenticated session. The
  * client never supplies a trader id — that is what let a browser grant

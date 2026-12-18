@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
-import { connectionBetween, sessionTrader } from '../../shared/traders.ts';
+import { blockedBetween, connectionBetween, sessionTrader } from '../../shared/traders.ts';
 
 const MAX_LENGTH = 4000;
 
@@ -32,6 +32,9 @@ export default async function (req: Request): Promise<Response> {
       return Response.json({ error: 'Not found' }, { status: 404 });
     }
     const otherId = isA ? c.participant_b_id : c.participant_a_id;
+    if (await blockedBetween(base44, trader.id, otherId)) {
+      return Response.json({ error: "You can't message this user." }, { status: 403 });
+    }
     const connection = await connectionBetween(base44, trader.id, otherId);
     if (connection?.status !== 'accepted') {
       return Response.json({ error: 'Messaging needs an accepted connection.' }, { status: 403 });

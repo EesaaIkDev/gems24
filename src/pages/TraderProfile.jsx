@@ -25,6 +25,8 @@ import {
   listMyConnections,
 } from "@/lib/network";
 import Seo from "@/components/seo/Seo";
+import ProfileActionsMenu from "@/components/moderation/ProfileActionsMenu";
+import { useBlockedIds } from "@/lib/blocks";
 import { SITE, absolute } from "@/lib/seo";
 
 export default function TraderProfile() {
@@ -35,6 +37,7 @@ export default function TraderProfile() {
   const [privateDetails, setPrivateDetails] = useState(null);
 
   const isSelf = viewer?.id === id;
+  const blocked = useBlockedIds().has(id);
 
   const loadConnection = async (viewerId) => {
     const rows = await listMyConnections(viewerId);
@@ -103,11 +106,24 @@ export default function TraderProfile() {
           isPartOf: { "@type": "WebSite", name: SITE.name, url: SITE.url },
         }}
       />
-      <div className="px-4 pt-4">
+      <div className="flex items-center justify-between px-4 pt-4">
         <Link to="/gemstones" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-primary">
           <ArrowLeft className="w-4 h-4" /> Gemstones
         </Link>
+        {!isSelf && (
+          <ProfileActionsMenu
+            trader={trader}
+            signedIn={isAuthenticated}
+            canBlock={!!viewer}
+            onBlockChange={() => viewer?.id && loadConnection(viewer.id)}
+          />
+        )}
       </div>
+      {blocked && (
+        <p className="mx-4 mt-3 rounded-xl border border-destructive/30 bg-destructive/5 px-3 py-2 text-[13px] text-destructive">
+          You've blocked this user. Unblock them from the menu to message or connect again.
+        </p>
+      )}
 
       <div className="px-4 mt-4">
         <div className="rounded-xl bg-card border border-border p-5">
@@ -232,7 +248,7 @@ export default function TraderProfile() {
             )}
           </div>
 
-          {!isSelf && !viewerLoading && (viewer ? connection !== undefined : !isAuthenticated) && (
+          {!isSelf && !blocked && !viewerLoading && (viewer ? connection !== undefined : !isAuthenticated) && (
             <div className="mt-4">
               <NetworkButton
                 viewerId={viewer?.id}

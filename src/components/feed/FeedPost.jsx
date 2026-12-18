@@ -8,10 +8,13 @@ import NetworkButton from "@/components/chat/NetworkButton";
 import ListingMenu from "@/components/listings/ListingMenu";
 import { cap } from "@/lib/gems";
 import { listingAlt, listingPath } from "@/lib/seo";
+import { useBlockedIds } from "@/lib/blocks";
 
 /** A photo-forward feed post for a single gemstone listing. */
 export default function FeedPost({ listing, trader, viewerId, connection }) {
+  const blocked = useBlockedIds();
   const photo = listing.photos?.[0];
+  if (blocked.has(listing.trader_id)) return null;
 
   return (
     <article className="mx-4 mb-4 overflow-hidden rounded-xl [contain:paint] border border-border bg-card pb-4 dark:border-transparent">

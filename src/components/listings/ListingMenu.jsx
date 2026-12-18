@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bookmark, CircleDot, MoreHorizontal, Pencil, Share2, Trash2 } from "lucide-react";
+import { Bookmark, CircleDot, Flag, MoreHorizontal, Pencil, Share2, Trash2 } from "lucide-react";
+import { base44 } from "@/api/base44Client";
+import ReportSheet from "@/components/moderation/ReportSheet";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -19,6 +21,7 @@ export default function ListingMenu({ listing, isOwner }) {
   const { toast } = useToast();
   const { isSaved, toggle } = useSavedListings();
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const saved = isSaved(listing.id);
 
   const share = async () => {
@@ -54,6 +57,21 @@ export default function ListingMenu({ listing, isOwner }) {
           <DropdownMenuItem className={item} onSelect={share}>
             <Share2 className="h-4 w-4" /> Share listing
           </DropdownMenuItem>
+          {!isOwner && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                className={`${item} text-destructive focus:text-destructive`}
+                onSelect={async () =>
+                  (await base44.auth.isAuthenticated())
+                    ? setReportOpen(true)
+                    : base44.auth.redirectToLogin(window.location.href)
+                }
+              >
+                <Flag className="h-4 w-4" /> Report listing
+              </DropdownMenuItem>
+            </>
+          )}
           {isOwner && (
             <>
               <DropdownMenuSeparator />
@@ -76,6 +94,9 @@ export default function ListingMenu({ listing, isOwner }) {
           )}
         </DropdownMenuContent>
       </DropdownMenu>
+      {!isOwner && (
+        <ReportSheet open={reportOpen} onOpenChange={setReportOpen} targetType="listing" targetId={listing.id} />
+      )}
       {isOwner && <DeleteListingDialog listing={listing} open={confirmDelete} onOpenChange={setConfirmDelete} />}
     </>
   );

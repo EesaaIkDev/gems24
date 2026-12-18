@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
-import { connectionBetween, sessionTrader } from '../../shared/traders.ts';
+import { blockedBetween, connectionBetween, sessionTrader } from '../../shared/traders.ts';
 
 const pair = (x: string, y: string) => (x < y ? [x, y] : [y, x]);
 
@@ -19,6 +19,9 @@ export default async function (req: Request): Promise<Response> {
     const otherId = String(trader_id || '');
     if (!otherId || otherId === trader.id) {
       return Response.json({ error: 'Invalid trader' }, { status: 400 });
+    }
+    if (await blockedBetween(base44, trader.id, otherId)) {
+      return Response.json({ error: "You can't message this user." }, { status: 403 });
     }
     const connection = await connectionBetween(base44, trader.id, otherId);
     if (connection?.status !== 'accepted') {

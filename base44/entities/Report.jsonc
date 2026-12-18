@@ -1,0 +1,86 @@
+{
+  "name": "Report",
+  "type": "object",
+  "description": "A user report about a listing or profile. Created only by the reportContent backend function, which also emails the Gems24 team.",
+  "properties": {
+    "target_type": {
+      "type": "string",
+      "enum": [
+        "listing",
+        "trader"
+      ]
+    },
+    "target_id": {
+      "type": "string"
+    },
+    "target_label": {
+      "type": "string",
+      "description": "Snapshot of the listing or trader name"
+    },
+    "target_trader_id": {
+      "type": "string",
+      "description": "Trader who owns the reported content"
+    },
+    "reason": {
+      "type": "string",
+      "enum": [
+        "scam",
+        "fake_listing",
+        "offensive",
+        "harassment",
+        "spam",
+        "other"
+      ]
+    },
+    "details": {
+      "type": "string"
+    },
+    "reporter_user_id": {
+      "type": "string"
+    },
+    "reporter_email": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "open",
+        "reviewed",
+        "dismissed"
+      ],
+      "enumColors": [
+        "yellow",
+        "green",
+        "gray"
+      ],
+      "default": "open"
+    }
+  },
+  "required": [
+    "target_type",
+    "target_id",
+    "reason"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

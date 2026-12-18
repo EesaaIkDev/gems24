@@ -5,6 +5,7 @@ import { BadgeCheck, FileText, Gem, ShieldQuestion } from "lucide-react";
 import BookmarkButton from "./BookmarkButton";
 import { cap } from "@/lib/gems";
 import { listingAlt, listingPath } from "@/lib/seo";
+import { useBlockedIds } from "@/lib/blocks";
 
 const STATUS = {
   available: "text-primary",
@@ -21,7 +22,9 @@ const pill = "min-w-0 truncate rounded-full px-2 py-0.5 text-[11px]";
 
 /** Compact marketplace tile: photo first, then the facts a buyer scans for. */
 export default function ListingCard({ listing }) {
+  const blocked = useBlockedIds();
   const photo = listing.photos?.[0];
+  if (blocked.has(listing.trader_id)) return null;
   return (
     <Link
       to={listingPath(listing)}

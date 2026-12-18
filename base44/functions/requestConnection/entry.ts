@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
-import { connectionBetween, sessionTrader } from '../../shared/traders.ts';
+import { blockedBetween, connectionBetween, sessionTrader } from '../../shared/traders.ts';
 
 /**
  * Sends a network request from the caller to another trader. Connections can
@@ -21,6 +21,9 @@ export default async function (req: Request): Promise<Response> {
     const other = (await base44.asServiceRole.entities.Trader.filter({ id: otherId }))?.[0];
     if (!other) return Response.json({ error: 'Trader not found' }, { status: 404 });
 
+    if (await blockedBetween(base44, trader.id, otherId)) {
+      return Response.json({ error: "You can't connect with this user." }, { status: 403 });
+    }
     const existing = await connectionBetween(base44, trader.id, otherId);
     if (existing) return Response.json({ connection: existing });
 
