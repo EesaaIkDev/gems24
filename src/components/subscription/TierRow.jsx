@@ -10,7 +10,7 @@ import { haptic } from "@/lib/despia";
  * traders see across the app, its listing capacity as a filled carat meter, and
  * the placement it buys — no generic feature checklist.
  */
-export default function TierRow({ tier, capacity, placement, anchor, current, locked, recommended, tag, onSelect }) {
+export default function TierRow({ tier, capacity, placement, anchor, current, locked, recommended, tag, price, priceLoading, onSelect }) {
   const t = TIERS[tier];
   const filled = Math.min(5, t.rank + 1);
 
@@ -33,9 +33,17 @@ export default function TierRow({ tier, capacity, placement, anchor, current, lo
 
         <div className="mt-3 flex items-end justify-between gap-3">
           <div>
-            <p className="font-heading text-lg font-bold leading-none">
-              ${t.price}
-              <span className="ml-1 font-body text-[0.8125rem] font-medium text-muted-foreground">per quarter</span>
+            <p className="flex items-center font-heading text-lg font-bold leading-none">
+              {price ? (
+                price
+              ) : priceLoading ? (
+                <span className="inline-block h-5 w-16 animate-pulse rounded-md bg-secondary" aria-label="Loading price" />
+              ) : (
+                <span className="font-body text-[0.8125rem] font-medium text-muted-foreground">Price shown in the app</span>
+              )}
+              <span className="ml-1 font-body text-[0.8125rem] font-medium text-muted-foreground">
+                {price || priceLoading ? "per quarter" : "· billed every 3 months"}
+              </span>
             </p>
             <p className="mt-1.5 text-[0.8125rem] text-muted-foreground">{capacity}</p>
             {anchor && <p className="mt-1 text-[0.75rem] leading-snug text-primary">{anchor}</p>}

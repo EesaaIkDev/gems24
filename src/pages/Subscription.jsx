@@ -10,6 +10,8 @@ import { effectiveLimit } from "@/lib/referral";
 import { renewalLabel } from "@/lib/plan";
 import TierRow from "@/components/subscription/TierRow";
 import RedeemCode from "@/components/subscription/RedeemCode";
+import PaywallFooter from "@/components/subscription/PaywallFooter";
+import useStorePrices from "@/hooks/useStorePrices";
 import SuccessSplash from "@/components/subscription/SuccessSplash";
 import Spinner from "@/components/common/Spinner";
 import EmptyState from "@/components/common/EmptyState";
@@ -50,6 +52,7 @@ export default function Subscription() {
   const { trader, loading, reload } = useCurrentTrader();
   useEntitlements(trader, reload);
   const online = useOnline();
+  const { prices: storePrices, loading: pricesLoading } = useStorePrices();
   const [selected, setSelected] = useState(null);
   const [splash, setSplash] = useState(null);
   const [downgrade, setDowngrade] = useState(null);
@@ -249,6 +252,8 @@ export default function Subscription() {
             locked={!allowed.includes(t)}
             recommended={!business && t === "gold"}
             tag={t === "platinum" ? "Business plan" : t === "gold" ? "Top trader plan" : ""}
+            price={storePrices[t]}
+            priceLoading={pricesLoading}
             onSelect={openTier}
           />
         ))}
@@ -306,6 +311,8 @@ export default function Subscription() {
           <Ticket className="h-4 w-4" /> Redeem Offer Code
         </Button>
       )}
+
+      <PaywallFooter />
 
       <BottomSheet
         open={!!selected}
