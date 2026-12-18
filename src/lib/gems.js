@@ -11,10 +11,10 @@ const LAPSE_GRACE_MS = 2 * 24 * 60 * 60 * 1000;
 
 export const TIERS = {
   none: { key: "none", label: "Free", monthly: 0, limit: 0, rank: 0, price: null },
-  bronze: { key: "bronze", label: "Bronze", monthly: 6, limit: 18, rank: 1, price: 9 },
-  silver: { key: "silver", label: "Silver", monthly: 12, limit: 36, rank: 2, price: 29 },
-  gold: { key: "gold", label: "Gold", monthly: 18, limit: 54, rank: 3, price: 69 },
-  platinum: { key: "platinum", label: "Platinum", monthly: 30, limit: 90, rank: 4, price: 199 },
+  bronze: { key: "bronze", label: "Bronze", monthly: 6, limit: 18, rank: 1, price: 30 },
+  silver: { key: "silver", label: "Silver", monthly: 12, limit: 36, rank: 2, price: 119 },
+  gold: { key: "gold", label: "Gold", monthly: 18, limit: 54, rank: 3, price: 209 },
+  platinum: { key: "platinum", label: "Platinum", monthly: 30, limit: 90, rank: 4, price: 299 },
 };
 
 /** Month of the 3-month cycle (1–3), or 0 with no start date. Days 0–29 → 1, 30–59 → 2, 60+ → 3. */
