@@ -4,7 +4,8 @@ import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { SettingsGroup, SettingsRow } from "@/components/settings/SettingsGroup";
-import { ArrowLeft, CheckCheck, ChevronRight, Crown, FileText, LogOut, Moon, ShieldCheck } from "lucide-react";
+import { ArrowLeft, CheckCheck, ChevronRight, Crown, FileText, LifeBuoy, LogOut, Moon, ShieldCheck } from "lucide-react";
+import SupportSheet from "@/components/settings/SupportSheet";
 import DeleteAccount from "@/components/settings/DeleteAccount";
 import TraderForm from "@/components/traders/TraderForm";
 import Spinner from "@/components/common/Spinner";
@@ -23,6 +24,7 @@ export default function Settings() {
   const { user, trader, loading, reload } = useCurrentTrader();
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [supportOpen, setSupportOpen] = useState(false);
 
   const save = async (data) => {
     setSaving(true);
@@ -57,6 +59,21 @@ export default function Settings() {
           </SettingsRow>
         </SettingsGroup>
       )}
+
+      <SettingsGroup title="Help">
+        <SettingsRow
+          as="button"
+          type="button"
+          className="flex w-full items-center gap-3 px-4 py-3.5 text-left active:bg-secondary"
+          icon={LifeBuoy}
+          label="Contact support"
+          description="Send us a message and we'll reply by email."
+          onClick={() => (user ? setSupportOpen(true) : base44.auth.redirectToLogin(window.location.href))}
+        >
+          <ChevronRight className="h-4 w-4 text-muted-foreground" />
+        </SettingsRow>
+      </SettingsGroup>
+      <SupportSheet open={supportOpen} onOpenChange={setSupportOpen} />
 
       <SettingsGroup title="Legal">
         <SettingsRow as={Link} to="/terms" icon={FileText} label="Terms of Service">
