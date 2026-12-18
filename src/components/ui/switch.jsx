@@ -13,6 +13,7 @@ const Switch = React.forwardRef(({ className, checked, onCheckedChange, disabled
       name={name}
       size="md"
       color={color}
+      label=""
     />
   </span>
 ))
