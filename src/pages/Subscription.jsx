@@ -59,6 +59,7 @@ export default function Subscription() {
   const [trimOnly, setTrimOnly] = useState(false);
   const [listings, setListings] = useState([]);
   const lastRank = useRef(null);
+  const purchasing = useRef(false);
   const [resumeListing, setResumeListing] = useState(hasResumeListing);
 
   // Once the upgrade lands, the "draft saved" note has done its job.
@@ -100,10 +101,12 @@ export default function Subscription() {
   }, [trader?.id]);
 
   // A completed purchase surfaces as a higher grade coming back from the store.
+  // Only after a purchase started here — a cached profile catching up on open isn't one.
   useEffect(() => {
     const rank = tierRank(trader?.subscription_tier);
     if (!trader) return;
-    if (lastRank.current !== null && rank > lastRank.current) {
+    if (purchasing.current && lastRank.current !== null && rank > lastRank.current) {
+      purchasing.current = false;
       haptic("success");
       setSplash({
         title: "You're on " + TIERS[trader.subscription_tier].label,
@@ -132,6 +135,7 @@ export default function Subscription() {
 
   const subscribe = () => {
     haptic("heavy");
+    purchasing.current = true;
     purchaseTier(trader.id, selected);
     closeSheet();
   };
