@@ -5,12 +5,6 @@ import { Button } from "@/components/ui/button";
 import { detectCountry } from "@/lib/locale";
 import { buildSteps } from "./profileSteps";
 
-/** Splits a stored phone into a dial code and the local number. */
-function splitPhone(phone = "") {
-  const match = phone.trim().match(/^(\+\d{1,4})\s*(.*)$/);
-  return match ? { code: match[1], number: match[2] } : { code: "", number: phone };
-}
-
 /** Business fields as saved on the profile; the trading name falls back to the registered one. */
 export function businessDetails(form) {
   let website = form.website.trim();
@@ -29,7 +23,6 @@ export function businessDetails(form) {
 
 export default function ProfileWizard({ initial = {}, accountType, traderKind, onSave, saving, submitLabel = "Save profile", onExit }) {
   const business = accountType === "trader" && traderKind === "business";
-  const initialPhone = splitPhone(initial.phone || "");
   const [form, setForm] = useState({
     full_name: initial.full_name || "",
     business_name: initial.business_name || "",
@@ -40,8 +33,6 @@ export default function ProfileWizard({ initial = {}, accountType, traderKind, o
     bio: initial.bio || "",
     contact_email: initial.contact_email || "",
     specialtiesText: (initial.specialties || []).join(", "),
-    phoneCode: initialPhone.code,
-    phoneNumber: initialPhone.number,
     legal_business_name: initial.legal_business_name || "",
     business_type: initial.business_type || "",
     registration_number: initial.registration_number || "",
@@ -80,7 +71,6 @@ export default function ProfileWizard({ initial = {}, accountType, traderKind, o
       bio: form.bio,
       contact_email: form.contact_email,
       specialties: form.specialtiesText.split(",").map((s) => s.trim()).filter(Boolean),
-      phone: form.phoneNumber.trim() ? `${form.phoneCode} ${form.phoneNumber.trim()}`.trim() : "",
       years_experience: form.years_experience === "" ? undefined : Number(form.years_experience),
       ...(business ? businessDetails(form) : {}),
     });

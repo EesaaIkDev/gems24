@@ -5,7 +5,6 @@ import { countWords, limitWords } from "@/lib/words";
 import { BUSINESS_TYPES, TEAM_SIZES } from "@/lib/gems";
 import { chipClass as chip } from "@/components/common/filterChip";
 import CountrySelect from "./CountrySelect";
-import PhoneRegionSelect from "./PhoneRegionSelect";
 import PhotoStep from "./PhotoStep";
 
 const SPECIALTY_WORD_LIMIT = 20;
@@ -69,25 +68,6 @@ const bioStep = (title) => ({
         {countWords(form.bio)}/{BIO_WORD_LIMIT} words
       </p>
     </>
-  ),
-});
-
-const phoneStep = (title) => ({
-  key: "phone",
-  title,
-  hint: "Kept completely private — it's never shown to anyone on Gems24.",
-  optional: true,
-  render: ({ form, set }) => (
-    <div className="space-y-2">
-      <PhoneRegionSelect value={form.phoneCode} onChange={(v) => set("phoneCode", v)} />
-      <Input
-        type="tel"
-        placeholder="771234567"
-        value={form.phoneNumber}
-        onChange={(e) => set("phoneNumber", e.target.value)}
-        className="h-12 text-base"
-      />
-    </div>
   ),
 });
 
@@ -181,7 +161,6 @@ function businessSteps() {
         </div>
       ),
     },
-    phoneStep("What's your business phone number?"),
     emailStep("Would you like to add a business email?"),
     photoStep("Add your business logo", false),
   ];
@@ -228,7 +207,6 @@ export function buildSteps(accountType, traderKind) {
 
   steps.push(
     bioStep("Tell us a little about yourself"),
-    phoneStep("What's your phone number?"),
     emailStep("Would you like to add a contact email?"),
     photoStep("Add a profile photo")
   );

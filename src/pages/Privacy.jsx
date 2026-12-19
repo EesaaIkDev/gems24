@@ -11,7 +11,7 @@ export default function Privacy() {
       <LegalSection title="2. What data we store">
         Your name, business name, email address, password (stored only as a secure hash by our
         platform provider), profile photo, country and city, years of experience, specialties, bio,
-        phone number and contact email, plus the listings, messages and connections you create.
+        and contact email, plus the listings, messages and connections you create.
       </LegalSection>
       <LegalSection title="3. Placeholder — How we use it">
         [PLACEHOLDER TEXT] To operate your account, show your profile and listings to other users,
@@ -19,7 +19,7 @@ export default function Privacy() {
       </LegalSection>
       <LegalSection title="4. Who can see your details">
         Your name, business name, location, specialties, bio and listings are visible to anyone
-        browsing Gems24. Your phone number and contact email are shown only to traders whose
+        browsing Gems24. Your contact email is shown only to traders whose
         connection request you have accepted.
       </LegalSection>
       <LegalSection title="Identity verification">

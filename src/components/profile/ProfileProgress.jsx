@@ -11,7 +11,7 @@ const STEPS = [
   { key: "specialties", label: "Pick your specialties", done: (t) => (t.specialties || []).length > 0 },
   { key: "country", label: "Add your location", done: (t) => !!t.country },
   { key: "bio", label: "Write a short bio", done: (t) => !!t.bio },
-  { key: "contact", label: "Add contact details", done: (t) => !!(t.phone || t.contact_email) },
+  { key: "contact", label: "Add contact details", done: (t) => !!t.contact_email },
 ];
 
 export default function ProfileProgress({ trader }) {

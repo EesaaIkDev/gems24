@@ -18,7 +18,7 @@ Deno.test('Trader: paid and referral fields are server-only', () => {
 
 Deno.test('Trader: private fields are owner-only to read', () => {
   const p = load('Trader').properties;
-  for (const f of ['phone', 'contact_email', 'user_email', 'active_at', 'active_conversation_id']) {
+  for (const f of ['contact_email', 'user_email', 'active_at', 'active_conversation_id']) {
     const read = JSON.stringify(p[f]?.rls?.read || {});
     assert(read.includes('{{user.id}}') && read.includes('admin'), `${f} must be owner-only`);
   }

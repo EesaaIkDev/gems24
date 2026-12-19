@@ -19,7 +19,7 @@ const FAQ = [
   },
   {
     q: "Is contact information public?",
-    a: "No. Phone numbers are never shown to other users, and contact details are only revealed to traders you have accepted a connection with. Everything else stays inside the platform's messaging.",
+    a: "No. Contact details are only revealed to traders you have accepted a connection with. Everything else stays inside the platform's messaging.",
   },
 ];
 

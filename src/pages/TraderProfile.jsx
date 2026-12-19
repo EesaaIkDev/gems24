@@ -228,7 +228,6 @@ export default function TraderProfile() {
                     <Mail className="w-4 h-4 text-primary" /> {contactEmail}
                   </a>
                 )}
-                {/* Phone numbers stay private — never shown to other users. */}
                 {!contactEmail && (
                   <p className="text-sm text-muted-foreground">No contact details added yet.</p>
                 )}

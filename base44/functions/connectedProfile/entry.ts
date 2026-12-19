@@ -3,8 +3,7 @@ import { connectionBetween, sessionTrader } from '../../shared/traders.ts';
 
 /**
  * The private bits of another trader's profile that an accepted connection may
- * see: their contact email and Active/Away presence. Phone numbers are never
- * shared. Everyone else gets nothing.
+ * see: their contact email and Active/Away presence. Everyone else gets nothing.
  */
 export default async function (req: Request): Promise<Response> {
   try {

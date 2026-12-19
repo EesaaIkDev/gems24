@@ -303,27 +303,6 @@
         }
       }
     },
-    "phone": {
-      "type": "string",
-      "rls": {
-        "read": {
-          "$or": [
-            {
-              "created_by_id": "{{user.id}}"
-            },
-            {
-              "data.user_email": "{{user.email}}"
-            },
-            {
-              "user_condition": {
-                "role": "admin"
-              }
-            }
-          ]
-        }
-      },
-      "description": "Private: readable by the owner only. Never shown to other users."
-    },
     "contact_email": {
       "type": "string",
       "rls": {

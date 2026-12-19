@@ -31,8 +31,8 @@ const EVE = { id: 'u-eve', email: 'eve@x.com', role: 'user' };
 
 function seedPeople() {
   db.Trader = [
-    { id: 'A', full_name: 'Alice', user_email: ALICE.email, created_by_id: ALICE.id, account_type: 'trader', subscription_tier: 'gold', contact_email: 'a@biz.com', phone: '+94 111', active_at: '2026-01-01T00:00:00Z' },
-    { id: 'B', full_name: 'Bob', user_email: BOB.email, created_by_id: BOB.id, account_type: 'trader', subscription_tier: 'silver', contact_email: 'b@biz.com', phone: '+94 222' },
+    { id: 'A', full_name: 'Alice', user_email: ALICE.email, created_by_id: ALICE.id, account_type: 'trader', subscription_tier: 'gold', contact_email: 'a@biz.com', active_at: '2026-01-01T00:00:00Z' },
+    { id: 'B', full_name: 'Bob', user_email: BOB.email, created_by_id: BOB.id, account_type: 'trader', subscription_tier: 'silver', contact_email: 'b@biz.com' },
     { id: 'E', full_name: 'Eve', user_email: EVE.email, created_by_id: EVE.id, account_type: 'trader', subscription_tier: 'bronze' },
   ];
 }
@@ -317,7 +317,7 @@ Deno.test('chat receipts: read disabled still clears unread and confirms deliver
   assertEquals(db.Conversation[0].unread_b, 0);
 });
 
-Deno.test('contact details: shared with accepted connections only, never the phone', async () => {
+Deno.test('contact details: shared with accepted connections only', async () => {
   reset(); seedPeople();
   state.user = EVE;
   assertEquals((await call(connectedProfile, { trader_id: 'A' })).body, { connected: false });
@@ -330,7 +330,6 @@ Deno.test('contact details: shared with accepted connections only, never the pho
   const { body } = await call(connectedProfile, { trader_id: 'A' });
   assertEquals(body.contact_email, 'a@biz.com');
   assertEquals(body.active_at, '2026-01-01T00:00:00Z');
-  assert(!('phone' in body));
 });
 
 // ---------------------------------------------------------------- push spam
