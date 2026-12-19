@@ -1,7 +1,7 @@
 import { GlassToaster } from "@/components/liquid-glass/glass-toast"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
-import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
+import { BrowserRouter as Router, Route, Routes, Navigate, useLocation } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
@@ -30,6 +30,7 @@ import Register from '@/pages/Register';
 import ForgotPassword from '@/pages/ForgotPassword';
 import ResetPassword from '@/pages/ResetPassword';
 import Welcome from '@/pages/Welcome';
+import Intro from '@/pages/Intro';
 import Join from '@/pages/Join';
 import GemstoneCategory from '@/pages/GemstoneCategory';
 import About from '@/pages/About';
@@ -40,10 +41,31 @@ import GlassLab from '@/pages/GlassLab';
 import RouteSeo from '@/components/seo/RouteSeo';
 import PushInit from '@/components/native/PushInit';
 import { GoldMembershipProvider } from '@/lib/GoldMembership';
+import { hasSeenIntro } from '@/lib/firstRun';
 import Spinner from '@/components/common/Spinner';
+
+// Paths reachable before the first-run intro: auth flows, legal/support pages
+// and standalone screens must never be gated behind it.
+const INTRO_EXEMPT = [
+  "/intro",
+  "/login",
+  "/register",
+  "/forgot-password",
+  "/reset-password",
+  "/welcome",
+  "/join",
+  "/unsubscribe",
+  "/oauth",
+  "/terms",
+  "/privacy",
+  "/support",
+  "/about",
+  "/glass-lab",
+];
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
+  const { pathname, search } = useLocation();
 
   // Show loading spinner while checking app public settings or auth
   if (isLoadingPublicSettings || isLoadingAuth) {
@@ -65,9 +87,17 @@ const AuthenticatedApp = () => {
     }
   }
 
+  // First install: show the short intro (with the 18+ attestation) once,
+  // then continue to whatever the user was heading for.
+  if (!hasSeenIntro() && !INTRO_EXEMPT.some((p) => pathname.startsWith(p))) {
+    const back = pathname + search;
+    return <Navigate to={`/intro?returnTo=${encodeURIComponent(back)}`} replace />;
+  }
+
   // Render the main app
   return (
     <Routes>
+      <Route path="/intro" element={<Intro />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />

@@ -1,11 +1,18 @@
 import React from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { LOGO_URL } from "@/lib/gems";
+import { useAuth } from "@/lib/AuthContext";
 import { ArrowLeft } from "lucide-react";
 
 export default function SignInPrompt({ title, description, cta = "Log in", to, showLogin = true, onBack }) {
+  const { isAuthenticated } = useAuth();
+  const { pathname, search } = useLocation();
+  const back = pathname + search;
+  const guest = !isAuthenticated;
+  const enc = encodeURIComponent(back);
+
   return (
     <div className="relative flex flex-col items-center justify-center text-center px-6 py-20">
       {onBack && (
@@ -23,7 +30,16 @@ export default function SignInPrompt({ title, description, cta = "Log in", to, s
       <p className="mt-2 text-sm text-muted-foreground max-w-xs">
         {description || "Join Gems24 to publish listings, chat with buyers and grow your trader network."}
       </p>
-      {to ? (
+      {guest ? (
+        <>
+          <Button asChild size="lg" className="mt-6 w-full max-w-xs">
+            <Link to={`/onboarding?returnTo=${enc}`}>Get started</Link>
+          </Button>
+          <Button asChild variant="outline" size="lg" className="mt-3 w-full max-w-xs">
+            <Link to={`/login?returnTo=${enc}`}>Log in</Link>
+          </Button>
+        </>
+      ) : to ? (
         <Button asChild size="lg" className="mt-6 w-full max-w-xs">
           <Link to={to}>{cta}</Link>
         </Button>
@@ -33,7 +49,7 @@ export default function SignInPrompt({ title, description, cta = "Log in", to, s
         </Button>
       )}
       {/* Guests always get a way back into an existing account. */}
-      {showLogin && to && (
+      {!guest && showLogin && to && (
         <Button asChild variant="outline" size="lg" className="mt-3 w-full max-w-xs">
           <Link to="/login">Log in</Link>
         </Button>
