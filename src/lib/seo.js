@@ -120,6 +120,7 @@ const ROUTES = {
       "Learn how Gems24 works: a global marketplace and networking platform where gemstone traders publish listings, verify their identity and deal directly.",
   },
   "/terms": { title: "Terms of Service — Gems24", description: "The terms that govern use of the Gems24 gemstone marketplace and networking platform." },
+  "/support": { title: "Support — Gems24", description: "Contact the Gems24 support team about your account, subscription, listings or verification." },
   "/privacy": { title: "Privacy Policy — Gems24", description: "How Gems24 collects, uses and protects the information of gemstone traders and buyers on the platform." },
   "/join": { title: "Join Gems24 with an Invite Code", description: "Use a trader's invite code to join Gems24, the global gemstone marketplace and trade network.", robots: "noindex, follow" },
 };

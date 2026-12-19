@@ -23,6 +23,7 @@ import Profile from '@/pages/Profile';
 import Onboarding from '@/pages/Onboarding';
 import Terms from '@/pages/Terms';
 import Privacy from '@/pages/Privacy';
+import Support from '@/pages/Support';
 import Login from '@/pages/Login';
 import Register from '@/pages/Register';
 import ForgotPassword from '@/pages/ForgotPassword';
@@ -95,6 +96,7 @@ const AuthenticatedApp = () => {
         <Route path="/onboarding" element={<Onboarding />} />
         <Route path="/terms" element={<Terms />} />
         <Route path="/privacy" element={<Privacy />} />
+        <Route path="/support" element={<Support />} />
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>
