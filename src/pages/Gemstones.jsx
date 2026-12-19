@@ -19,6 +19,7 @@ import { GEM_TYPES, tierRank } from "@/lib/gems";
 import useCountries from "@/hooks/useCountries";
 import { haptic } from "@/lib/despia";
 import { matches, values } from "@/components/common/filterValues";
+import { isVerified } from "@/lib/verification";
 import Seo from "@/components/seo/Seo";
 import CategoryLinks from "@/components/seo/CategoryLinks";
 import { SITE, absolute } from "@/lib/seo";
@@ -51,7 +52,7 @@ export default function Gemstones() {
   const traders = tradersQuery.rows;
   const [stoneFilters, setStoneFilters] = useState({ q: "", type: [], treatment: [], country: [], minCt: "", maxCt: "" });
   const [defaultsApplied, setDefaultsApplied] = useState(false);
-  const [traderFilters, setTraderFilters] = useState({ specialty: [], tier: [], country: [] });
+  const [traderFilters, setTraderFilters] = useState({ specialty: [], tier: [], country: [], exp: "", verifiedOnly: false });
   const { countries } = useCountries();
   const [q, setQ] = useState("");
   const popular = usePopularDefaults();
@@ -90,6 +91,8 @@ export default function Gemstones() {
       .filter((t) => !values(traderFilters.specialty).length || values(traderFilters.specialty).some((s) => t.specialties?.includes(s)))
       .filter((t) => matches(traderFilters.tier, t.subscription_tier || "none"))
       .filter((t) => matches(traderFilters.country, t.country))
+      .filter((t) => !traderFilters.exp || (t.years_experience || 0) >= Number(traderFilters.exp))
+      .filter((t) => !traderFilters.verifiedOnly || isVerified(t))
       .filter((t) =>
         s ? [t.full_name, t.business_name].filter(Boolean).some((v) => v.toLowerCase().includes(s)) : true
       )

@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import BottomSheet from "@/components/ui/bottom-sheet";
 import { SlidersHorizontal } from "lucide-react";
 import { GEM_TYPES, TIER_ORDER, TIERS, cap } from "@/lib/gems";
+import { Switch } from "@/components/ui/switch";
 import { chipClass as chip } from "@/components/common/filterChip";
 import CountryFilter from "@/components/common/CountryFilter";
 import { values, selected, toggle } from "@/components/common/filterValues";
@@ -16,11 +17,12 @@ export default function TraderFilters({ filters, setFilters, countries, specialt
     setFilters(fn);
   };
   const set = (k, v) => update((f) => ({ ...f, [k]: toggle(f[k], v) }));
-  const secondaryCount = values(filters.tier).length + values(filters.country).length;
+  const secondaryCount =
+    values(filters.tier).length + values(filters.country).length + (filters.exp ? 1 : 0) + (filters.verifiedOnly ? 1 : 0);
 
   const clearAll = () => {
     haptic("heavy");
-    update(() => ({ specialty: [], tier: [], country: [] }));
+    update(() => ({ specialty: [], tier: [], country: [], exp: "", verifiedOnly: false }));
   };
 
   return (
@@ -53,7 +55,7 @@ export default function TraderFilters({ filters, setFilters, countries, specialt
         open={open}
         onOpenChange={setOpen}
         title="Filter traders"
-        description="Choose a membership grade or location."
+        description="Choose a membership grade, experience, location or verification."
         footer={
           <GlassButtonGroup aria-label="Filter actions">
             <GlassButtonGroupItem
@@ -74,11 +76,36 @@ export default function TraderFilters({ filters, setFilters, countries, specialt
         <div className="space-y-5 pb-4">
           <FilterSection label="Membership grade">
             <div className="flex flex-wrap gap-2">
-              {[...TIER_ORDER, "none"].map((t) => (
+              {TIER_ORDER.map((t) => (
                 <button key={t} aria-pressed={selected(filters.tier, t)} className={chip(selected(filters.tier, t))} onClick={() => set("tier", t)}>
                   {TIERS[t].label}
                 </button>
               ))}
+            </div>
+          </FilterSection>
+
+          <FilterSection label="Years of experience">
+            <div className="flex flex-wrap gap-2">
+              {["", "1", "3", "5", "10", "15"].map((y) => (
+                <button
+                  key={y || "any"}
+                  aria-pressed={(filters.exp || "") === y}
+                  className={chip((filters.exp || "") === y)}
+                  onClick={() => update((f) => ({ ...f, exp: f.exp === y ? "" : y }))}
+                >
+                  {y ? `${y}+ yrs` : "Any"}
+                </button>
+              ))}
+            </div>
+          </FilterSection>
+
+          <FilterSection label="Verification">
+            <div className="flex w-full items-center justify-between rounded-xl border border-border bg-secondary/50 px-3.5 py-2.5">
+              <span className="text-sm font-medium">Verified traders only</span>
+              <Switch
+                checked={!!filters.verifiedOnly}
+                onCheckedChange={(v) => update((f) => ({ ...f, verifiedOnly: !!v }))}
+              />
             </div>
           </FilterSection>
 
