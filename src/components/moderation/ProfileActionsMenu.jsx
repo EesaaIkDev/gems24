@@ -31,7 +31,16 @@ export default function ProfileActionsMenu({ trader, signedIn, canBlock, onBlock
 
   const item = "gap-2.5 rounded-lg py-2.5 text-sm";
   return (
-    <>
+    <div className="flex items-center gap-1">
+      {signedIn && (
+        <button
+          type="button"
+          onClick={() => setReportOpen(true)}
+          className="glass-press inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-muted-foreground hover:text-destructive"
+        >
+          <Flag className="h-4 w-4" /> Report
+        </button>
+      )}
       <DropdownMenu>
         <DropdownMenuTrigger
           aria-label="Profile actions"
@@ -41,7 +50,7 @@ export default function ProfileActionsMenu({ trader, signedIn, canBlock, onBlock
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-52 rounded-xl border-border bg-popover/90 p-1.5 shadow-lg backdrop-blur-xl">
           <DropdownMenuItem className={item} onSelect={requireLogin(() => setReportOpen(true))}>
-            <Flag className="h-4 w-4" /> Report profile
+            <Flag className="h-4 w-4" /> Report account
           </DropdownMenuItem>
           {(canBlock || !signedIn) && (
             <DropdownMenuItem
@@ -71,6 +80,6 @@ export default function ProfileActionsMenu({ trader, signedIn, canBlock, onBlock
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </>
+    </div>
   );
 }

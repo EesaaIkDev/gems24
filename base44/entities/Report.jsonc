@@ -1,7 +1,7 @@
 {
   "name": "Report",
   "type": "object",
-  "description": "A user report about a listing or profile. Created only by the reportContent backend function, which also emails the Gems24 team.",
+  "description": "A user report about a listing or profile. Created only by the reportContent backend function, which also emails the Gems24 team and uses these rows to rate limit.",
   "properties": {
     "target_type": {
       "type": "string",
@@ -33,13 +33,24 @@
       ]
     },
     "details": {
-      "type": "string"
+      "type": "string",
+      "description": "What happened, in the reporter's words"
+    },
+    "occurred_on": {
+      "type": "string",
+      "format": "date",
+      "description": "When it happened, if the reporter gave a date"
     },
     "reporter_user_id": {
       "type": "string"
     },
     "reporter_email": {
-      "type": "string"
+      "type": "string",
+      "description": "Email the team replies to"
+    },
+    "ip_hash": {
+      "type": "string",
+      "description": "One-way hash of the reporter's IP address, used only for rate limiting"
     },
     "status": {
       "type": "string",

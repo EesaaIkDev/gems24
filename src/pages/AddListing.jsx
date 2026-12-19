@@ -656,6 +656,12 @@ export default function AddListing() {
               </GlassButton>
             </div>
 
+            <p className="px-1 text-[11px] leading-relaxed text-muted-foreground">
+              Make sure everything in this listing is accurate. If your listing is reported for false or misleading
+              information, Gems24 will investigate, and if the report is found to be valid, your account may be banned
+              without prior notice.
+            </p>
+
           </div>
         )}
       </div>
