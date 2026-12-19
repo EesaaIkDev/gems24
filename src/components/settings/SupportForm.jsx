@@ -15,12 +15,13 @@ export default function SupportForm({ isGuest, contactEmail, onDone, doneLabel =
   const [message, setMessage] = useState("");
   const [status, setStatus] = useState("idle"); // idle|sending|sent
   const [error, setError] = useState("");
+  const [website, setWebsite] = useState(""); // honeypot, hidden from people
 
   const send = async () => {
     setError("");
     setStatus("sending");
     try {
-      await base44.functions.invoke("contactSupport", { topic, message, ...(isGuest ? { email } : {}) });
+      await base44.functions.invoke("contactSupport", { topic, message, website, ...(isGuest ? { email } : {}) });
       haptic("success");
       setStatus("sent");
     } catch (e) {
@@ -56,6 +57,9 @@ export default function SupportForm({ isGuest, contactEmail, onDone, doneLabel =
 
   return (
     <div className="mx-auto max-w-md space-y-4">
+      <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true"
+        value={website} onChange={(e) => setWebsite(e.target.value)}
+        className="absolute -left-[9999px] h-px w-px opacity-0" />
       {isGuest && (
         <div>
           <p className="mb-2 text-sm font-medium">Your email</p>

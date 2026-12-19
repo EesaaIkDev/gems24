@@ -24,6 +24,7 @@ import Onboarding from '@/pages/Onboarding';
 import Terms from '@/pages/Terms';
 import Privacy from '@/pages/Privacy';
 import Support from '@/pages/Support';
+import Unsubscribe from '@/pages/Unsubscribe';
 import Login from '@/pages/Login';
 import Register from '@/pages/Register';
 import ForgotPassword from '@/pages/ForgotPassword';
@@ -74,6 +75,7 @@ const AuthenticatedApp = () => {
       <Route path="/oauth/consent" element={<OAuthConsent />} />
       <Route path="/welcome" element={<Welcome />} />
       <Route path="/join" element={<Join />} />
+      <Route path="/unsubscribe" element={<Unsubscribe />} />
       <Route path="/glass-lab" element={<GlassLab />} />
       <Route element={<AppLayout />}>
         <Route path="/" element={<Home />} />

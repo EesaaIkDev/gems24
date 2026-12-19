@@ -1,0 +1,65 @@
+{
+  "name": "SupportRequest",
+  "type": "object",
+  "description": "One support form submission. Created only by the contactSupport backend function, which also uses these rows to rate limit by device/IP and by sender.",
+  "properties": {
+    "topic": {
+      "type": "string"
+    },
+    "message": {
+      "type": "string"
+    },
+    "reply_to": {
+      "type": "string",
+      "description": "Email the team should reply to"
+    },
+    "user_id": {
+      "type": "string",
+      "description": "App user id when signed in; empty for guests"
+    },
+    "ip_hash": {
+      "type": "string",
+      "description": "One-way hash of the sender's IP address, used only for rate limiting"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "sent",
+        "failed",
+        "resolved"
+      ],
+      "enumColors": [
+        "blue",
+        "red",
+        "green"
+      ],
+      "default": "sent"
+    }
+  },
+  "required": [
+    "topic",
+    "message"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
