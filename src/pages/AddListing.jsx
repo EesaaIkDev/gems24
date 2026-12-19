@@ -350,6 +350,7 @@ export default function AddListing() {
     setPublishError("");
     try {
       const certificates = certsPayload(readyCerts);
+      const aiHit = photos.items.find((it) => !it.meta?.transient && it.meta?.ai_flag);
       const key = publishKey || newPublishKey();
       if (!publishKey) setPublishKey(key);
       const listing = await createRecordConfirmed(
@@ -360,6 +361,8 @@ export default function AddListing() {
           weight_carats: Number(form.weight_carats),
           photos: photoUrls,
           certificates,
+          metadata_ai_flagged: !!aiHit,
+          metadata_ai_reason: aiHit?.meta?.ai_reason || "",
           trader_id: trader.id,
           trader_name:
             (isBusiness(trader) && (trader.business_name || trader.legal_business_name)) ||

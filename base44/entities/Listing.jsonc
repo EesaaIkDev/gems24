@@ -128,6 +128,15 @@
       "type": "string",
       "description": "Client-generated idempotency key for publish retries. Reused while a publish is pending or failed; never shown publicly."
     },
+    "metadata_ai_flagged": {
+      "type": "boolean",
+      "default": false,
+      "description": "Set when uploaded photo metadata (C2PA/XMP/EXIF) matches AI-generation or heavy-editing signals. For internal review only — never shown publicly."
+    },
+    "metadata_ai_reason": {
+      "type": "string",
+      "description": "Short explanation of the metadata flag (e.g. 'Software tag matched: Adobe Firefly'). Internal review only."
+    },
     "gemstone_type": {
       "type": "string",
       "enum": [

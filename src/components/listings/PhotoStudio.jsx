@@ -277,6 +277,14 @@ export default function PhotoStudio({ media }) {
         Drag photos to reorder — the first is the cover. Tap a photo for a closer look.
       </p>
 
+      {real.some((it) => it.meta?.ai_flag) && (
+        <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] leading-relaxed text-amber-700 dark:text-amber-300">
+          Gems24 requires real, unedited photos of the actual gemstone. Photo metadata on this
+          listing matches AI-generation or heavy-editing signals — misleading or AI-generated
+          images may lead to listing removal or account suspension.
+        </p>
+      )}
+
       <input ref={galleryRef} type="file" accept="image/jpeg,image/png,image/webp" multiple className="hidden" onChange={onFiles} />
       <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={onFiles} />
       <input

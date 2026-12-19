@@ -180,9 +180,14 @@ export default function ListingEditor() {
     setSaving(true);
     try {
       const certificates = certsPayload(certs.ready);
+      // AI-metadata flags accumulate: a flag raised at publish stays on the
+      // listing, and newly uploaded flagged photos can add to it on edit.
+      const aiHit = photos.items.find((it) => !it.meta?.transient && it.meta?.ai_flag);
       const payload = {
         photos: photoUrls,
         certificates,
+        metadata_ai_flagged: !!(listing?.metadata_ai_flagged || aiHit),
+        metadata_ai_reason: aiHit?.meta?.ai_reason || listing?.metadata_ai_reason || "",
         gemstone_type: form.gemstone_type,
         weight_carats: Number(form.weight_carats),
         color: form.color,

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { haptic } from "@/lib/despia";
+import { inspectImageMetadata } from "@/lib/imageMeta";
 
 let seq = 0;
 const nextId = () => `m${Date.now().toString(36)}${(seq++).toString(36)}`;
@@ -32,6 +33,18 @@ export default function useMediaItems({ validate, upload }) {
 
   const runUpload = useCallback(async (id, file) => {
     try {
+      // Scan the original file's metadata in parallel with the upload. The scan
+      // never blocks or fails the upload — it only annotates the item for review.
+      inspectImageMetadata(file).then((ai) => {
+        if (!ai?.flagged) return;
+        setItems((list) =>
+          list.map((it) =>
+            it.id === id
+              ? { ...it, meta: { ...(it.meta || {}), ai_flag: true, ai_reason: ai.reason || "" } }
+              : it
+          )
+        );
+      });
       const url = await uploadRef.current(file);
       setItems((list) =>
         list.map((it) =>
