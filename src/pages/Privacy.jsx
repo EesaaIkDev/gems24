@@ -64,7 +64,7 @@ export default function Privacy() {
           <li><span className="font-medium text-foreground">RevenueCat:</span> In-app subscription management and receipt validation with Apple.</li>
           <li><span className="font-medium text-foreground">OneSignal:</span> Delivery of push notifications to your device.</li>
           <li><span className="font-medium text-foreground">Apple Inc.:</span> App Store distribution, in-app purchase billing, and push notification transport (APNs).</li>
-          <li><span className="font-medium text-foreground">Hosting &amp; Backend Infrastructure (Base44 / cloud database providers):</span> Secure storage of account data, listings, messages, and support/report tickets.</li>
+          <li><span className="font-medium text-foreground">Hosting &amp; Backend Infrastructure (Base44):</span> Secure storage of account data, listings, messages, and support/report tickets.</li>
         </ul>
         <p>We may also disclose information if required by law, court order, or governmental authority.</p>
       </Section>
@@ -89,7 +89,7 @@ export default function Privacy() {
         <p><span className="font-medium text-foreground">Deleting Your Account:</span></p>
         <p>
           You can initiate account deletion directly inside the app via Settings → Delete Account, or
-          by emailing <a className="text-primary underline" href="mailto:support@gems24.lk">support@gems24.lk</a>.
+          by emailing <a className="text-primary underline" href="mailto:eesaa@gems24.lk">eesaa@gems24.lk</a>.
         </p>
         <p>
           Once confirmed, we permanently delete your profile, active listings, and personal account
@@ -125,7 +125,7 @@ export default function Privacy() {
         </ul>
         <p>
           To exercise any of these rights, email us at{" "}
-          <a className="text-primary underline" href="mailto:support@gems24.lk">support@gems24.lk</a>.
+          <a className="text-primary underline" href="mailto:eesaa@gems24.lk">eesaa@gems24.lk</a>.
           We will respond within the timeframes required by applicable law.
         </p>
         <p>
@@ -159,7 +159,7 @@ export default function Privacy() {
         <p>For any privacy questions, data subject requests, or complaints, contact:</p>
         <p>
           Gems24 (Mohamed Riyas Ikram)<br />
-          Email: <a className="text-primary underline" href="mailto:support@gems24.lk">support@gems24.lk</a><br />
+          Email: <a className="text-primary underline" href="mailto:eesaa@gems24.lk">eesaa@gems24.lk</a><br />
           Website: <a className="text-primary underline" href="https://gems24.lk" target="_blank" rel="noreferrer">gems24.lk</a>
         </p>
       </Section>
