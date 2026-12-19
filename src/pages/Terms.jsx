@@ -55,7 +55,7 @@ export default function Terms() {
         <ul className="list-disc space-y-1.5 pl-5">
           <li><span className="font-medium text-foreground">18+ Only:</span> You must be at least 18 years old to create an account, list gemstones, message users, or conduct any trading activity on Gems24.</li>
           <li><span className="font-medium text-foreground">Guests:</span> Guests may browse public listings without an account.</li>
-          <li><span className="font-medium text-foreground">Verified Trading:</span> To publish listings, message other users, or conduct trading activity, you must register an account and complete identity/business verification (KYC/KYB) via Shufti. (Identity verification is not required simply to report a suspicious listing or account.)</li>
+          <li><span className="font-medium text-foreground">Verified Trading:</span> To publish listings, message other users, or conduct trading activity, you must register an account. Identity/business verification (KYC/KYB) via Shufti is optional for users who wish to obtain a verified status. (Identity verification is not required simply to report a suspicious listing or account.)</li>
           <li><span className="font-medium text-foreground">Account Security:</span> You are responsible for keeping your login credentials secure and for all activity that occurs under your account.</li>
         </ul>
       </Section>
