@@ -8,13 +8,22 @@ export default function useMessageNotifications(traderId) {
 
   useEffect(() => {
     if (!traderId) return setUnread(0);
+    let timer = null;
     const refresh = async () => {
       const rows = await listConversations(traderId);
       setUnread(rows.reduce((sum, c) => sum + unreadFor(c, traderId), 0));
     };
+    // Conversation events can arrive in bursts — coalesce them into one refetch.
+    const queued = () => {
+      clearTimeout(timer);
+      timer = setTimeout(refresh, 400);
+    };
     refresh();
-    const unsubscribe = base44.entities.Conversation.subscribe(refresh);
-    return unsubscribe;
+    const unsubscribe = base44.entities.Conversation.subscribe(queued);
+    return () => {
+      clearTimeout(timer);
+      unsubscribe();
+    };
   }, [traderId]);
 
   return unread;

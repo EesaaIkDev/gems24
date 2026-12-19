@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { base44 } from "@/api/base44Client";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Users } from "lucide-react";
@@ -9,7 +8,7 @@ import Spinner from "@/components/common/Spinner";
 import SignInPrompt from "@/components/common/SignInPrompt";
 import useCurrentTrader from "@/hooks/useCurrentTrader";
 import { haptic } from "@/lib/despia";
-import { respondToRequest } from "@/lib/network";
+import { getTradersByIds, listMyConnections, respondToRequest } from "@/lib/network";
 
 export default function Connections() {
   const { user, trader, loading } = useCurrentTrader();
@@ -18,11 +17,9 @@ export default function Connections() {
 
   const load = useCallback(async () => {
     if (!trader?.id) return;
-    const all = await base44.entities.Connection.list("-created_date", 300).catch(() => []);
-    const mine = all.filter((c) => c.requester_id === trader.id || c.recipient_id === trader.id);
+    const mine = await listMyConnections(trader.id).catch(() => []);
     const ids = [...new Set(mine.flatMap((c) => [c.requester_id, c.recipient_id]))].filter((i) => i !== trader.id);
-    const traders = await Promise.all(ids.map((i) => base44.entities.Trader.get(i).catch(() => null)));
-    const byId = Object.fromEntries(traders.filter(Boolean).map((t) => [t.id, t]));
+    const byId = await getTradersByIds(ids);
     const other = (c) => byId[c.requester_id === trader.id ? c.recipient_id : c.requester_id];
 
     setData({

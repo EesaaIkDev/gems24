@@ -71,8 +71,12 @@ export default function Subscription() {
 
   const loadListings = useCallback(async () => {
     if (!trader?.id) return;
-    const rows = await base44.entities.Listing.filter({ trader_id: trader.id }, "created_date", 500).catch(() => []);
-    setListings(rows.filter((l) => l.status !== "sold"));
+    const rows = await base44.entities.Listing.filter(
+      { trader_id: trader.id, status: { $ne: "sold" } },
+      "created_date",
+      500
+    ).catch(() => []);
+    setListings(rows);
   }, [trader?.id]);
 
   useEffect(() => {

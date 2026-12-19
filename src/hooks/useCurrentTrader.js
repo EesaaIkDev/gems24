@@ -1,72 +1,83 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { getMeta, setMeta, getRows, putRow } from "@/lib/localdb";
 
+const QUERY_KEY = ["current-trader"];
+
+/** One network round-trip shared by every useCurrentTrader() call site. */
+async function fetchIdentity() {
+  let me = null;
+  try {
+    me = await base44.auth.me();
+  } catch {
+    me = null;
+  }
+  if (!me) return { user: null, trader: null };
+  setMeta("user", me);
+  let trader = null;
+  try {
+    const rows = await base44.entities.Trader.filter({ user_email: me.email });
+    trader = rows[0] || null;
+    if (trader) putRow("Trader", trader);
+  } catch {
+    /* keep whatever the cache gave us */
+  }
+  return { user: me, trader };
+}
+
 /**
  * Offline-first identity: renders from the locally cached user / trader row
- * immediately, then revalidates against Base44 in the background.
+ * immediately, then revalidates against Base44 in the background. All hook
+ * instances share one react-query entry, so a page with several consumers
+ * costs a single auth.me() + Trader.filter per stale window instead of one
+ * pair per component.
  */
 export default function useCurrentTrader() {
-  const [user, setUser] = useState(null);
-  const [trader, setTrader] = useState(null);
-  const [loading, setLoading] = useState(true);
-  // True once the server (not just the local cache) has answered.
-  const [synced, setSynced] = useState(false);
+  const qc = useQueryClient();
+  const [local, setLocal] = useState({ user: null, trader: null });
+  const [localTried, setLocalTried] = useState(false);
 
-  const load = useCallback(async () => {
-    let me = null;
-    try {
-      me = await base44.auth.me();
-    } catch {
-      me = null;
-    }
-    if (!me) {
-      // Offline (or logged out): a cached user is a rendering hint only.
-      if (navigator.onLine === false) {
-        setLoading(false);
-        setSynced(true);
-        return;
-      }
-      setUser(null);
-      setTrader(null);
-      setLoading(false);
-      setSynced(true);
-      return;
-    }
-    setUser(me);
-    setMeta("user", me);
-    try {
-      const rows = await base44.entities.Trader.filter({ user_email: me.email });
-      const mine = rows[0] || null;
-      setTrader(mine);
-      if (mine) putRow("Trader", mine);
-    } catch {
-      /* keep whatever the cache gave us */
-    }
-    setLoading(false);
-    setSynced(true);
-  }, []);
+  const query = useQuery({
+    queryKey: QUERY_KEY,
+    queryFn: fetchIdentity,
+    staleTime: 30_000,
+    retry: 1,
+  });
 
+  // Paint from cache first — never block the first render on the network.
   useEffect(() => {
     let alive = true;
-    // Paint from cache first — never block the first render on the network.
     getMeta("user").then(async (cached) => {
-      if (!alive || !cached) return;
-      setUser((u) => u || cached);
+      if (!alive || !cached) {
+        if (alive) setLocalTried(true);
+        return;
+      }
+      setLocal((l) => ({ ...l, user: l.user || cached }));
       const rows = await getRows("Trader");
       const mine = rows.find((r) => r.user_email === cached.email && !r._deleted);
-      if (alive && mine) {
-        setTrader((t) => t || mine);
-        setLoading(false);
-      }
+      if (alive && mine) setLocal((l) => ({ ...l, trader: l.trader || mine }));
+      if (alive) setLocalTried(true);
     });
-    load();
-    window.addEventListener("app:refresh", load);
     return () => {
       alive = false;
-      window.removeEventListener("app:refresh", load);
     };
-  }, [load]);
+  }, []);
 
-  return { user, trader, loading, synced, reload: load };
+  const reload = () => qc.invalidateQueries({ queryKey: QUERY_KEY });
+  useEffect(() => {
+    window.addEventListener("app:refresh", reload);
+    return () => window.removeEventListener("app:refresh", reload);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const resolved = query.data !== undefined;
+  const user = resolved ? query.data.user : local.user;
+  const trader = resolved ? query.data.trader : local.trader;
+
+  // Mirror the old contract: cached identity short-circuits the spinner,
+  // otherwise loading lasts until the first server answer (or failure).
+  const loading = query.isPending && !(localTried && local.user && local.trader);
+
+  return { user, trader, loading, synced: !query.isPending, reload };
 }

@@ -12,8 +12,30 @@ export const otherSide = (c, viewerId) =>
   c.requester_id === viewerId ? c.recipient_id : c.requester_id;
 
 export async function listMyConnections(viewerId) {
-  const all = await base44.entities.Connection.list("-created_date", 500);
-  return all.filter((c) => involves(c, viewerId));
+  // Server-filtered on both sides in parallel — never list() the whole table.
+  const [asRequester, asRecipient] = await Promise.all([
+    base44.entities.Connection.filter({ requester_id: viewerId }, "-created_date", 500),
+    base44.entities.Connection.filter({ recipient_id: viewerId }, "-created_date", 500),
+  ]);
+  return [...asRequester, ...asRecipient];
+}
+
+/**
+ * Trader profiles for a set of ids in one query when the backend supports
+ * $in on id, falling back to parallel gets. Returns { [id]: trader }.
+ */
+export async function getTradersByIds(ids) {
+  const unique = [...new Set((ids || []).filter(Boolean))];
+  if (!unique.length) return {};
+  try {
+    const rows = await base44.entities.Trader.filter({ id: { $in: unique } });
+    const map = Object.fromEntries((rows || []).map((t) => [t.id, t]));
+    if (unique.every((i) => map[i])) return map;
+  } catch {
+    /* fall through to per-id gets */
+  }
+  const traders = await Promise.all(unique.map((i) => base44.entities.Trader.get(i).catch(() => null)));
+  return Object.fromEntries(traders.filter(Boolean).map((t) => [t.id, t]));
 }
 
 export const findConnection = (rows, viewerId, otherId) =>

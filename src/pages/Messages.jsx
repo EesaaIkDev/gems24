@@ -10,7 +10,7 @@ import RequestsList from "@/components/chat/RequestsList";
 import useCurrentTrader from "@/hooks/useCurrentTrader";
 import { haptic } from "@/lib/despia";
 import { acknowledgeMessage, listConversations, otherIdOf, unreadFor } from "@/lib/chat";
-import { listIncomingRequests, respondToRequest } from "@/lib/network";
+import { getTradersByIds, listIncomingRequests, respondToRequest } from "@/lib/network";
 import { MessageCircle } from "lucide-react";
 
 export default function Messages() {
@@ -23,10 +23,10 @@ export default function Messages() {
   const loadRequests = useCallback(async () => {
     if (!trader?.id) return;
     const pending = await listIncomingRequests(trader.id);
-    const traders = await Promise.all(
-      pending.map((c) => base44.entities.Trader.get(c.requester_id).catch(() => null))
+    const byId = await getTradersByIds(pending.map((c) => c.requester_id));
+    setRequests(
+      pending.map((c) => ({ connection: c, trader: byId[c.requester_id] })).filter((r) => r.trader)
     );
-    setRequests(pending.map((c, i) => ({ connection: c, trader: traders[i] })).filter((r) => r.trader));
   }, [trader?.id]);
 
   useEffect(() => {
@@ -42,8 +42,7 @@ export default function Messages() {
         acknowledgeMessage(c.id, c.last_message_id).catch(() => delivered.current.delete(c.last_message_id));
       }
       const ids = [...new Set(conversations.map((c) => otherIdOf(c, trader.id)))];
-      const traders = await Promise.all(ids.map((i) => base44.entities.Trader.get(i).catch(() => null)));
-      if (!cancelled) setPeople(Object.fromEntries(ids.map((i, n) => [i, traders[n]])));
+      if (!cancelled) setPeople(await getTradersByIds(ids));
     };
     load();
     loadRequests();
