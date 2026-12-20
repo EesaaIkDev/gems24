@@ -197,10 +197,11 @@
     -webkit-touch-callout: none;
   }
 
-  /* Form fields must stay editable/selectable. */
+  /* Form fields must stay editable/selectable. Caret matches the brand emerald. */
   input, textarea, [contenteditable="true"] {
     -webkit-user-select: text;
     user-select: text;
+    caret-color: #00a86b;
   }
 
   h1, h2, h3 {
