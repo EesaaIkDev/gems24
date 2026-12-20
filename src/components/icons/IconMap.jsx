@@ -1,5 +1,6 @@
 import React from "react";
 import * as Gems24Icons from "@/components/icons/Gems24Icons";
+import { Settings as LucideSettings, Fingerprint as LucideFingerprint, Crown as LucideCrown, Gem as LucideGem } from "lucide-react";
 
 /**
  * Compatibility layer for lucide-react icons.
@@ -12,10 +13,10 @@ import * as Gems24Icons from "@/components/icons/Gems24Icons";
 const iconMap = {
   // Navigation & Core
   Home: Gems24Icons.HomeIcon,
-  Gem: Gems24Icons.GemIcon,
+  Gem: LucideGem, // Reverted to original lucide icon
   Gemstones: Gems24Icons.GemstonesIcon,
   Search: Gems24Icons.SearchIcon,
-  Settings: Gems24Icons.SettingsIcon,
+  Settings: LucideSettings, // Reverted to original lucide icon
   Plus: Gems24Icons.PlusIcon,
   ChevronLeft: Gems24Icons.ChevronLeftIcon,
   ChevronRight: Gems24Icons.ChevronRightIcon,
@@ -36,7 +37,7 @@ const iconMap = {
   UserPlus: Gems24Icons.UserPlusIcon,
   ShieldCheck: Gems24Icons.ShieldCheckIcon,
   ShieldAlert: Gems24Icons.ShieldAlertIcon,
-  Fingerprint: Gems24Icons.FingerprintIcon,
+  Fingerprint: LucideFingerprint, // Reverted to original lucide icon
   Smartphone: Gems24Icons.SmartphoneIcon,
   BadgeCheck: Gems24Icons.BadgeCheckIcon,
   LogOut: Gems24Icons.LogOutIcon,
@@ -71,7 +72,7 @@ const iconMap = {
   Globe: Gems24Icons.GlobeIcon,
 
   // Subscription & Business
-  Crown: Gems24Icons.CrownIcon,
+  Crown: LucideCrown, // Reverted to original lucide icon
   Ticket: Gems24Icons.TicketIcon,
   CalendarClock: Gems24Icons.CalendarIcon,
   Settings2: Gems24Icons.Settings2Icon,
@@ -113,8 +114,13 @@ const iconMap = {
 // Create wrapper components that accept lucide-style props
 export const createIconWrapper = (IconComponent) => {
   return ({ className = "", size = 24, strokeWidth, ...props }) => {
-    // Map lucide strokeWidth to our size (lucide uses 2 as default)
-    // We use size to determine dimensions, strokeWidth is ignored as we have fixed 1.9px
+    // Lucide icons don't accept size prop - they use className for sizing
+    if (IconComponent === LucideSettings || IconComponent === LucideFingerprint ||
+        IconComponent === LucideCrown || IconComponent === LucideGem) {
+      return <IconComponent className={className} {...props} />;
+    }
+
+    // Gems24 icons use size prop
     return <IconComponent className={className} size={size} {...props} />;
   };
 };
