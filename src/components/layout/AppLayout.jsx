@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useOutlet } from "react-router-dom";
 import AppHeader from "./AppHeader";
 import BottomNav from "./BottomNav";
@@ -39,7 +39,27 @@ export default function AppLayout() {
     "/welcome",
     "/join",
     "/oauth/consent",
+    "/intro",
   ].some((path) => pathname.startsWith(path)) || pathname === "/add" || (pathname.startsWith("/messages/") && pathname !== "/messages");
+
+  // Track if this is the first render after intro (for smooth bottom nav fade-in)
+  const [navVisible, setNavVisible] = useState(false);
+  const [navAnimating, setNavAnimating] = useState(false);
+  const prevHideNav = useRef(hideNav);
+
+  useEffect(() => {
+    // If we just came from intro (hideNav was true, now false), animate the nav in
+    if (prevHideNav.current && !hideNav) {
+      setNavAnimating(true);
+      const timer = setTimeout(() => {
+        setNavVisible(true);
+        setNavAnimating(false);
+      }, 300);
+      return () => clearTimeout(timer);
+    }
+    prevHideNav.current = hideNav;
+    if (!hideNav) setNavVisible(true);
+  }, [hideNav]);
 
   // Pull down at the top of any page to refetch everything on screen.
   const refreshApp = useCallback(async () => {
@@ -88,7 +108,10 @@ export default function AppLayout() {
           </main>
         </div>
 
-        <div hidden={hideNav}>
+        <div
+          hidden={hideNav || !navVisible}
+          className={navAnimating ? "animate-in fade-in slide-in-from-bottom-4 duration-300" : ""}
+        >
           <BottomNav badge={unreadMessages} />
           <GlassDiagnostics />
         </div>
