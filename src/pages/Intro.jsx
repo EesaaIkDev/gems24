@@ -63,9 +63,9 @@ export default function Intro() {
           <h1 className="mt-8 text-balance text-[1.75rem] font-bold leading-tight tracking-tight">
             {slide.title}
           </h1>
-          <p className="mx-auto mt-3 max-w-xs text-[15px] leading-6 text-muted-foreground hidden">
-            {slide.body}
-          </p>
+          
+
+          
         </div>
 
         {last &&
