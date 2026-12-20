@@ -1,5 +1,5 @@
 import React from "react";
-import { UserPlus } from "lucide-react";
+import { UserPlus } from "@/components/icons/IconMap";
 import ShareInviteButton from "@/components/referral/ShareInviteButton";
 import useReferralCode from "@/hooks/useReferralCode";
 import { tierRank } from "@/lib/gems";

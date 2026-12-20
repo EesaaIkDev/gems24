@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Bookmark } from "lucide-react";
+import { ArrowLeft, Bookmark } from "@/components/icons/IconMap";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import ListingCard from "@/components/listings/ListingCard";

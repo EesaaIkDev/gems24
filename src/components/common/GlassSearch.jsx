@@ -1,5 +1,5 @@
 import React from "react";
-import { Search, X } from "lucide-react";
+import { Search, X } from "@/components/icons/IconMap";
 
 /** Compact frosted-glass search field with a clear button. */
 export default function GlassSearch({ value, onChange, placeholder, label }) {

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Check, Clock, MessageCircle, UserPlus } from "lucide-react";
+import { Check, Clock, MessageCircle, UserPlus } from "@/components/icons/IconMap";
 import { Button as GlassCapableButton, buttonVariants } from "@/components/ui/button";
 import { findOrCreateConversation } from "@/lib/chat";
 import {

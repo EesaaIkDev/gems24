@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { GlassButton } from "@/components/liquid-glass/glass-button";
 import { GlassActionButton } from "@/components/liquid-glass/glass-action-button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "@/components/icons/IconMap";
 import { LOGO_URL } from "@/lib/gems";
 import { markIntroSeen } from "@/lib/firstRun";
 import { safeReturnTo } from "@/lib/authReturnTo";

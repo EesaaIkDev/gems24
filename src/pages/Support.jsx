@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "@/components/icons/IconMap";
 import SupportForm from "@/components/settings/SupportForm";
 import Spinner from "@/components/common/Spinner";
 import useCurrentTrader from "@/hooks/useCurrentTrader";

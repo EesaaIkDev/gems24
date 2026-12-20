@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Copy, Link2, Share2 } from "lucide-react";
+import { Copy, Link2, Share2 } from "@/components/icons/IconMap";
 import { toast } from "@/components/ui/use-toast";
 import { haptic } from "@/lib/despia";
 import { referralLink, shareInvite } from "@/lib/referral";

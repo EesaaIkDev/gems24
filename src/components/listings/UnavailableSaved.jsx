@@ -1,5 +1,5 @@
 import React from "react";
-import { Gem } from "lucide-react";
+import { Gem } from "@/components/icons/IconMap";
 import { Button } from "@/components/ui/button";
 
 /** Saved gemstones whose listing was deleted or is no longer visible. */

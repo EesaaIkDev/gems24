@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "@/components/icons/IconMap";
 import { GlassSelect } from "@/components/liquid-glass/glass-select";
 import { GlassInput } from "@/components/liquid-glass/glass-input";
 import { GlassButton } from "@/components/liquid-glass/glass-button";

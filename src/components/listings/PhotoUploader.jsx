@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
-import { ImagePlus, Camera, X, Loader2 } from "lucide-react";
+import { ImagePlus, Camera, X, Loader2 } from "@/components/icons/IconMap";
 import { haptic } from "@/lib/despia";
 import { toPhotoFile } from "@/lib/photoFile";
 

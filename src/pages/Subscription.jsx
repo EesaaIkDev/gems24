@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { hasResumeListing, clearResumeListing } from "@/lib/resumeListing";
 import BottomSheet from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
-import { Building2, CalendarClock, Crown, Settings2, Ticket, TriangleAlert } from "lucide-react";
+import { Building2, CalendarClock, Crown, Settings2, Ticket, TriangleAlert } from "@/components/icons/IconMap";
 import DowngradeSheet from "@/components/subscription/DowngradeSheet";
 import { base44 } from "@/api/base44Client";
 import { effectiveLimit } from "@/lib/referral";

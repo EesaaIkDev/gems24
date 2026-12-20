@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { Image } from "@/components/ui/image";
-import { Gem } from "lucide-react";
+import { Gem } from "@/components/icons/IconMap";
 import { cap } from "@/lib/gems";
 
 /** Instagram-style grid of a trader's own listings, each tappable to edit. */

@@ -701,3 +701,37 @@ export const MessageSquareCheckIcon = ({ className = "", size = 24 }) => (
     <path d="M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1" />
   </Gems24Icon>
 );
+
+export const CloudOffIcon = ({ className = "", size = 24 }) => (
+  <Gems24Icon className={className} size={size}>
+    <path d="M22 10.5V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12" />
+    <path d="m22 16-2.5-2.5-3 3-2.5-2.5-4 4" />
+    <path d="M13 7H7" />
+    <path d="M17 11H7" />
+    <line x1="2" y1="2" x2="22" y2="22" />
+  </Gems24Icon>
+);
+
+export const SlidersHorizontalIcon = ({ className = "", size = 24 }) => (
+  <Gems24Icon className={className} size={size}>
+    <line x1="21" y1="4" x2="14" y2="4" />
+    <line x1="10" y1="4" x2="3" y2="4" />
+    <line x1="21" y1="12" x2="12" y2="12" />
+    <line x1="8" y1="12" x2="3" y2="12" />
+    <line x1="21" y1="20" x2="16" y2="20" />
+    <line x1="12" y1="20" x2="3" y2="20" />
+    <line x1="14" y1="2" x2="14" y2="6" />
+    <line x1="8" y1="10" x2="8" y2="14" />
+    <line x1="16" y1="18" x2="16" y2="22" />
+  </Gems24Icon>
+);
+
+export const StarIcon = ({ className = "", size = 24, filled = false }) => (
+  <Gems24Icon className={className} size={size}>
+    <polygon
+      points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
+      fill={filled ? "currentColor" : "none"}
+      stroke={filled ? "none" : "currentColor"}
+    />
+  </Gems24Icon>
+);

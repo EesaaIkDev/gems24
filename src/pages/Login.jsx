@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import EmeraldCutIcon from "@/components/auth/EmeraldCutIcon";
-import { Mail, Lock, Loader2, Eye, EyeOff } from "lucide-react";
+import { Mail, Lock, Loader2, Eye, EyeOff } from "@/components/icons/IconMap";
 import IconSwap from "@/components/common/IconSwap";
 import useErrorHaptic from "@/hooks/useErrorHaptic";
 import AuthLayout from "@/components/AuthLayout";

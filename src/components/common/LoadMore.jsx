@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2 } from "@/components/icons/IconMap";
 
 /**
  * Infinite-scroll trigger: loads the next page as it scrolls into view, with a

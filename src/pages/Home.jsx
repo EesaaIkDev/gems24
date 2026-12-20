@@ -13,7 +13,7 @@ import FeedSearch from "@/components/feed/FeedSearch";
 import useCurrentTrader from "@/hooks/useCurrentTrader";
 import { feedTraderIds, findConnection, listMyConnections } from "@/lib/network";
 import { TIERS, tierRank } from "@/lib/gems";
-import { Gem } from "lucide-react";
+import { Gem } from "@/components/icons/IconMap";
 
 export default function Home() {
   const { trader: viewer, loading } = useCurrentTrader();

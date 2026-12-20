@@ -1,6 +1,6 @@
 import React from "react";
 import { Button } from "@/components/ui/button";
-import { Check } from "lucide-react";
+import { Check } from "@/components/icons/IconMap";
 import { LOYALTY_STEP, TIERS } from "@/lib/gems";
 import TierBadge from "@/components/common/TierBadge";
 import { haptic } from "@/lib/despia";

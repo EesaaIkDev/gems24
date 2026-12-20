@@ -3,7 +3,7 @@ import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2 } from "@/components/icons/IconMap";
 import { haptic } from "@/lib/despia";
 
 const TOPICS = ["Account", "Subscription & billing", "Listings", "Verification", "Messages", "Something else"];

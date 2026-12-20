@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
-import { ArrowLeft, Briefcase, Clock, Gem, Globe, Lock, Mail, MapPin, User } from "lucide-react";
+import { ArrowLeft, Briefcase, Clock, Gem, Globe, Lock, Mail, MapPin, User } from "@/components/icons/IconMap";
 import BusinessTag from "@/components/common/BusinessTag";
 import { openExternal } from "@/lib/openExternal";
 import { isNative } from "@/lib/despia";

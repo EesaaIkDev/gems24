@@ -1,6 +1,6 @@
 import React from "react";
 import { motion } from "framer-motion";
-import { Bookmark } from "lucide-react";
+import { Bookmark } from "@/components/icons/IconMap";
 import useSavedListings from "@/hooks/useSavedListings";
 
 /** Clear-glass save control that sits over a listing photo. */

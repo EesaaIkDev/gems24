@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, Lock, Mail } from "lucide-react";
+import { Loader2, Lock, Mail } from "@/components/icons/IconMap";
 import GoogleIcon from "@/components/GoogleIcon";
 import MfaFlow from "@/components/MfaFlow";
 import MfaManage from "@/components/MfaManage";

@@ -1,5 +1,5 @@
 import React, { useRef } from "react";
-import { ImagePlus } from "lucide-react";
+import { ImagePlus } from "@/components/icons/IconMap";
 
 export default function AttachPhotoButton({ onPick, disabled }) {
   const input = useRef(null);

@@ -1,5 +1,5 @@
 import React from "react";
-import { MailCheck } from "lucide-react";
+import { MailCheck } from "@/components/icons/IconMap";
 import { Button } from "@/components/ui/button";
 
 /** Confirmation shown after a report is submitted. */

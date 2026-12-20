@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Drawer } from "vaul";
-import { Link2, QrCode, Share2, X } from "lucide-react";
+import { Link2, QrCode, Share2, X } from "@/components/icons/IconMap";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/use-toast";
 import { haptic } from "@/lib/despia";

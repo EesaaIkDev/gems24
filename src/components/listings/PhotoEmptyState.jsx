@@ -1,5 +1,5 @@
 import React from "react";
-import { Box, Camera, ChevronRight, Focus, Images, Info, Sun } from "lucide-react";
+import { Box, Camera, ChevronRight, Focus, Images, Info, Sun } from "@/components/icons/IconMap";
 
 const TIPS = [
   { label: "Good lighting", icon: Sun },

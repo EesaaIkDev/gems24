@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Ticket } from "lucide-react";
+import { Ticket } from "@/components/icons/IconMap";
 import useCurrentTrader from "@/hooks/useCurrentTrader";
 import useReferralCode from "@/hooks/useReferralCode";
 import { haptic } from "@/lib/despia";

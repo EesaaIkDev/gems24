@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Check, ChevronsUpDown, Copy, ShieldCheck } from "lucide-react";
+import { Check, ChevronsUpDown, Copy, ShieldCheck } from "@/components/icons/IconMap";
 import IconSwap from "@/components/common/IconSwap";
 import { Button } from "@/components/ui/button";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";

@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Activity } from "lucide-react";
+import { Activity } from "@/components/icons/IconMap";
 
 /** Compact list of recent updates from traders in the viewer's network. */
 export default function ActivityStrip({ items }) {

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { AlertCircle, BadgeCheck, Clock, Copy, ExternalLink, Loader2, ShieldCheck } from "lucide-react";
+import { AlertCircle, BadgeCheck, Clock, Copy, ExternalLink, Loader2, ShieldCheck } from "@/components/icons/IconMap";
 import { Button } from "@/components/ui/button";
 import SuccessSplash from "@/components/subscription/SuccessSplash";
 import CancelVerification from "@/components/verification/CancelVerification";

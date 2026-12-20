@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import PreferenceSwitch from "@/components/settings/PreferenceSwitch";
-import { Fingerprint, Smartphone } from "lucide-react";
+import { Fingerprint, Smartphone } from "@/components/icons/IconMap";
 import {
   isNative,
   isAppLockEnabled,

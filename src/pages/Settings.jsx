@@ -4,7 +4,7 @@ import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { SettingsGroup, SettingsRow } from "@/components/settings/SettingsGroup";
-import { ArrowLeft, CheckCheck, ChevronRight, Crown, FileText, LifeBuoy, LogOut, Moon, ShieldCheck } from "lucide-react";
+import { ArrowLeft, CheckCheck, ChevronRight, Crown, FileText, LifeBuoy, LogOut, Moon, ShieldCheck } from "@/components/icons/IconMap";
 import SupportSheet from "@/components/settings/SupportSheet";
 import DeleteAccount from "@/components/settings/DeleteAccount";
 import TraderForm from "@/components/traders/TraderForm";

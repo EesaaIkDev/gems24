@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { Camera, Loader2, User } from "lucide-react";
+import { Camera, Loader2, User } from "@/components/icons/IconMap";
 import { detectCountry } from "@/lib/locale";
 import { toPhotoFile } from "@/lib/photoFile";
 import { countWords, limitWords } from "@/lib/words";

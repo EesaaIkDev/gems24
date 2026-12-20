@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2 } from "@/components/icons/IconMap";
 import { Button } from "@/components/ui/button";
 import { base44 } from "@/api/base44Client";
 import { haptic } from "@/lib/despia";

@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Check, ChevronRight } from "lucide-react";
+import { Check, ChevronRight } from "@/components/icons/IconMap";
 
 export default function AccountTypeCard({ to, icon: Icon, title, tagline, points, badge, onSelect }) {
   return (

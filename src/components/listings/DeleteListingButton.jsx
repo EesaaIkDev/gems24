@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Trash2 } from "lucide-react";
+import { Trash2 } from "@/components/icons/IconMap";
 import DeleteListingDialog from "./DeleteListingDialog";
 
 /** Owner-only delete action for the listing editor; returns to the profile once removed. */

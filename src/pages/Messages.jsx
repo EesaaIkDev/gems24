@@ -11,7 +11,7 @@ import useCurrentTrader from "@/hooks/useCurrentTrader";
 import { haptic } from "@/lib/despia";
 import { acknowledgeMessage, listConversations, otherIdOf, unreadFor } from "@/lib/chat";
 import { getTradersByIds, listIncomingRequests, respondToRequest } from "@/lib/network";
-import { MessageCircle } from "lucide-react";
+import { MessageCircle } from "@/components/icons/IconMap";
 
 export default function Messages() {
   const { user, trader, loading } = useCurrentTrader();

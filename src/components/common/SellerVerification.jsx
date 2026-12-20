@@ -1,5 +1,5 @@
 import React from "react";
-import { BadgeCheck, ShieldAlert } from "lucide-react";
+import { BadgeCheck, ShieldAlert } from "@/components/icons/IconMap";
 import { badgeLabel } from "@/lib/verification";
 
 /** Tells browsers whether the seller is verified, in place of their plan. */

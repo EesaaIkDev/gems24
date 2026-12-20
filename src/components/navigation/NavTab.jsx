@@ -3,8 +3,7 @@ import { Link } from "react-router-dom";
 import NumberFlow from "@number-flow/react";
 
 // A tab plus the flat green highlight the glass lens grows out of and settles back into.
-export default function NavTab({ to, label, icons, active, badge, onClick }) {
-  const Icon = active ? icons.Active : icons.Inactive;
+export default function NavTab({ to, label, icon: Icon, active, badge, onClick }) {
   return (
     <Link to={to} onClick={onClick} draggable={false} role="radio" aria-checked={active}
       aria-label={badge > 0 ? `${label}, ${badge} unread` : label} aria-current={active ? "page" : undefined}
@@ -13,7 +12,7 @@ export default function NavTab({ to, label, icons, active, badge, onClick }) {
         : "text-muted-foreground"}`}>
       {active && <span aria-hidden data-glass-highlight="" className="absolute inset-0 rounded-full bg-[color-mix(in_srgb,oklch(var(--primary))_22%,oklch(var(--popover)))] dark:bg-[color-mix(in_srgb,oklch(var(--primary))_32%,oklch(var(--popover)))] [[data-glass-moving]_&]:opacity-0" />}
       <div className="relative z-20 flex h-6 w-6 items-center justify-center" aria-hidden="true">
-        <Icon className="h-6 w-6" />
+        <Icon size={24} active={active} />
         {badge > 0 && (
           <span className="absolute -right-2 -top-1.5 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-destructive px-1 text-[0.625rem] font-bold text-white">
             {badge > 9 ? "9+" : <NumberFlow value={badge} />}

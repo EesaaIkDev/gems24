@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Ban, Flag, MoreHorizontal } from "lucide-react";
+import { Ban, Flag, MoreHorizontal } from "@/components/icons/IconMap";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";

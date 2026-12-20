@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Input } from "@/components/ui/input";
-import { Check, ChevronRight } from "lucide-react";
+import { Check, ChevronRight } from "@/components/icons/IconMap";
 import BottomSheet from "@/components/ui/bottom-sheet";
 
 export default function CountryFilter({ countries, selected = [], onChange }) {

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Check, Copy } from "lucide-react";
+import { Check, Copy } from "@/components/icons/IconMap";
 import IconSwap from "@/components/common/IconSwap";
 import { LOGO_URL } from "@/lib/gems";
 import { setPendingReferralCode } from "@/lib/referral";

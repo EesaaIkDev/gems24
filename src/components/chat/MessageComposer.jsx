@@ -1,7 +1,7 @@
 import React, { useRef, useState } from "react";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { Send } from "lucide-react";
+import { Send } from "@/components/icons/IconMap";
 import useErrorHaptic from "@/hooks/useErrorHaptic";
 import { haptic } from "@/lib/despia";
 import FormattingToolbar from "@/components/chat/FormattingToolbar";

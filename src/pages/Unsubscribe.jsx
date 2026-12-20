@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { CheckCircle2, AlertCircle, MailX } from "lucide-react";
+import { CheckCircle2, AlertCircle, MailX } from "@/components/icons/IconMap";
 import { Button } from "@/components/ui/button";
 import Spinner from "@/components/common/Spinner";
 

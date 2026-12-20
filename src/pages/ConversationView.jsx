@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { createPortal } from "react-dom";
 import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
-import { ArrowLeft, User } from "lucide-react";
+import { ArrowLeft, User } from "@/components/icons/IconMap";
 import Spinner from "@/components/common/Spinner";
 import VerifiedBadge from "@/components/common/VerifiedBadge";
 import MessageBubble from "@/components/chat/MessageBubble";

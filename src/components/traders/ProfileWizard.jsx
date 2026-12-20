@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "@/components/icons/IconMap";
 import { Button } from "@/components/ui/button";
 import { detectCountry } from "@/lib/locale";
 import { buildSteps } from "./profileSteps";

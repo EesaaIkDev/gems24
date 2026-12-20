@@ -3,7 +3,7 @@ import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
 import GlassSearch from "@/components/common/GlassSearch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Gem, Users } from "lucide-react";
+import { Gem, Users } from "@/components/icons/IconMap";
 import ListingCard from "@/components/listings/ListingCard";
 import ListingFilters from "@/components/listings/ListingFilters";
 import TraderCard from "@/components/traders/TraderCard";

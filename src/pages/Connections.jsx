@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { Users } from "lucide-react";
+import { Users } from "@/components/icons/IconMap";
 import TraderCard from "@/components/traders/TraderCard";
 import EmptyState from "@/components/common/EmptyState";
 import Spinner from "@/components/common/Spinner";

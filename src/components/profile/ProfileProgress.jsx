@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight } from "@/components/icons/IconMap";
 
 // Creating an account is already real progress, so the meter opens at 25%.
 const BASE = 25;

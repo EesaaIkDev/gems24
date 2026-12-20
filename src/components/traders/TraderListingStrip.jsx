@@ -1,6 +1,6 @@
 import React from "react";
 import { Image } from "@/components/ui/image";
-import { Gem } from "lucide-react";
+import { Gem } from "@/components/icons/IconMap";
 import { listingAlt } from "@/lib/seo";
 import { cap } from "@/lib/gems";
 

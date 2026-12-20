@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { BadgeCheck, Gem, Loader2 } from "lucide-react";
+import { BadgeCheck, Gem, Loader2 } from "@/components/icons/IconMap";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import BottomSheet from "@/components/ui/bottom-sheet";

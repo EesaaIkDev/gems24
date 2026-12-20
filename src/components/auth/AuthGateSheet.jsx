@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Drawer } from "vaul";
-import { Gem, Search } from "lucide-react";
+import { Gem, Search } from "@/components/icons/IconMap";
 import { GlassButton } from "@/components/liquid-glass/glass-button";
 import AccountTypeCard from "@/components/auth/AccountTypeCard";
 import { AUTH_GATE_EVENT, authLinks } from "@/lib/authGate";

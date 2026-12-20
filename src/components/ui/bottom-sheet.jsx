@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Drawer } from "vaul";
 import { cn } from "@/lib/utils";
-import { X } from "lucide-react";
+import { X } from "@/components/icons/IconMap";
 
 /** Native-feeling bottom sheet with iOS grabber, safe-area padding, and sticky footer. */
 export default function BottomSheet({ open, onOpenChange, title, description, children, footer, className }) {

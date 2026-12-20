@@ -2,17 +2,17 @@ import React from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { haptic } from "@/lib/despia";
 import { GlassLayer } from "@/components/liquid-glass/glass-layer";
-import { NavIcons } from "@/components/navigation/icons";
 import NavAddLink from "@/components/navigation/NavAddLink";
 import NavLens from "@/components/navigation/NavLens";
 import NavTab from "@/components/navigation/NavTab";
+import { HomeIcon, GemstonesIcon, MessagesIcon, ProfileIcon } from "@/components/icons/Gems24Icons";
 
 const TABS = [
-  { to: "/", label: "Home", icons: NavIcons.Home },
-  { to: "/gemstones", label: "Gemstones", icons: NavIcons.Gemstones },
+  { to: "/", label: "Home", icon: HomeIcon },
+  { to: "/gemstones", label: "Gemstones", icon: GemstonesIcon },
   { to: "/add", label: "Add", raised: true },
-  { to: "/messages", label: "Chats", icons: NavIcons.Chats },
-  { to: "/profile", label: "Profile", icons: NavIcons.Profile },
+  { to: "/messages", label: "Chats", icon: MessagesIcon },
+  { to: "/profile", label: "Profile", icon: ProfileIcon },
 ];
 
 export default function BottomNav({ badge = 0 }) {
@@ -35,9 +35,9 @@ export default function BottomNav({ badge = 0 }) {
         <GlassLayer material="tinted" tint={0.4} swell={false} />
         <div role="radiogroup" aria-label="Main sections" className="relative isolate grid h-full grid-cols-5">
           <NavLens value={activeTo} />
-          {TABS.map(({ to, raised, ...tab }) => raised
+          {TABS.map(({ to, raised, icon, ...tab }) => raised
             ? <NavAddLink key={to} active={isActive(to)} onClick={select(to)} />
-            : <NavTab key={to} {...tab} to={to} active={isActive(to)} onClick={select(to)} badge={to === "/messages" ? badge : 0} />)}
+            : <NavTab key={to} {...tab} to={to} active={isActive(to)} onClick={select(to)} badge={to === "/messages" ? badge : 0} icon={icon} />)}
         </div>
       </div>
     </nav>

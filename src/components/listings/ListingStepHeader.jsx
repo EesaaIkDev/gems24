@@ -1,5 +1,5 @@
 import React from "react";
-import { Camera, ChevronLeft, CircleCheck, List, X } from "lucide-react";
+import { Camera, ChevronLeft, CircleCheck, List, X } from "@/components/icons/IconMap";
 
 const STEPS = [
   { label: "Photography", icon: Camera },

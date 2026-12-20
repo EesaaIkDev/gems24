@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
-import { ArrowLeft, Building2, Gem, Search, User } from "lucide-react";
+import { ArrowLeft, Building2, Gem, Search, User } from "@/components/icons/IconMap";
 import { haptic } from "@/lib/despia";
 import ProfileWizard from "@/components/traders/ProfileWizard";
 import Spinner from "@/components/common/Spinner";

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
-import { Camera, Loader2, User } from "lucide-react";
+import { Camera, Loader2, User } from "@/components/icons/IconMap";
 import { toPhotoFile } from "@/lib/photoFile";
 
 /** Optional profile photo upload, used as the final wizard step. */

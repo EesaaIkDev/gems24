@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Image } from "@/components/ui/image";
-import { ChevronLeft, ChevronRight, FileText, ExternalLink, X, Loader2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileText, ExternalLink, X, Loader2 } from "@/components/icons/IconMap";
 import { certKind, resolveCertUrl } from "@/lib/certificates";
 import { haptic } from "@/lib/despia";
 

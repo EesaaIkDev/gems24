@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import BottomSheet from "@/components/ui/bottom-sheet";
-import { SlidersHorizontal } from "lucide-react";
+import { SlidersHorizontal } from "@/components/icons/IconMap";
 import { GEM_TYPES, TIER_ORDER, TIERS, cap } from "@/lib/gems";
 import { Switch } from "@/components/ui/switch";
 import { chipClass as chip } from "@/components/common/filterChip";

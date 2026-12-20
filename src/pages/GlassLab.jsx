@@ -1,6 +1,6 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, Mail, Pencil, RotateCcw } from "lucide-react";
+import { ArrowLeft, Mail, Pencil, RotateCcw } from "@/components/icons/IconMap";
 import { Field, FieldLabel } from "@ui-sdk/react/field";
 
 import { RangeSlider } from "@/components/liquid-glass/controls/RangeSlider";

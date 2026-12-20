@@ -1,6 +1,6 @@
 import React from "react";
 import { Image } from "@/components/ui/image";
-import { Gem, FileText } from "lucide-react";
+import { Gem, FileText } from "@/components/icons/IconMap";
 import { cap } from "@/lib/gems";
 
 const pill = "rounded-full bg-secondary px-2 py-0.5 text-[10px] font-semibold text-foreground/80";

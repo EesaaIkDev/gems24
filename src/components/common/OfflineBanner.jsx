@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { CloudOff, RefreshCw } from "lucide-react";
+import { CloudOff, RefreshCw } from "@/components/icons/IconMap";
 import useOnline from "@/hooks/useOnline";
 import { subscribePending } from "@/lib/offlineSync";
 

@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Settings } from "lucide-react";
+import { Settings } from "@/components/icons/IconMap";
 import { Image } from "@/components/ui/image";
 import { LOGO_URL } from "@/lib/gems";
 import { haptic } from "@/lib/despia";

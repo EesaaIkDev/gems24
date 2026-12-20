@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { Image } from "@/components/ui/image";
-import { MapPin, User } from "lucide-react";
+import { MapPin, User } from "@/components/icons/IconMap";
 import TierBadge from "@/components/common/TierBadge";
 import VerifiedBadge from "@/components/common/VerifiedBadge";
 import { cap, isBusiness } from "@/lib/gems";

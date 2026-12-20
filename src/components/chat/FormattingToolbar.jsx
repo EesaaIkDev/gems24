@@ -1,5 +1,5 @@
 import React from "react";
-import { Bold, Italic, List } from "lucide-react";
+import { Bold, Italic, List } from "@/components/icons/IconMap";
 const FORMATS = [{ icon: Bold, label: "Bold", wrap: "**" }, { icon: Italic, label: "Italic", wrap: "*" }, { icon: List, label: "List", list: true }];
 export default function FormattingToolbar({ onApply }) {
   return <div className="flex items-center gap-1 pb-1.5">

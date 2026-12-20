@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { Image } from "@/components/ui/image";
-import { BadgeCheck, FileText, Gem, ShieldQuestion } from "lucide-react";
+import { BadgeCheck, FileText, Gem, ShieldQuestion } from "@/components/icons/IconMap";
 import BookmarkButton from "./BookmarkButton";
 import { cap } from "@/lib/gems";
 import { listingAlt, listingPath } from "@/lib/seo";

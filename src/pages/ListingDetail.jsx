@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
-import { ArrowLeft, ChevronRight, FileText, Gem, MapPin, User, X } from "lucide-react";
+import { ArrowLeft, ChevronRight, FileText, Gem, MapPin, User, X } from "@/components/icons/IconMap";
 import Spinner from "@/components/common/Spinner";
 import LoadError from "@/components/common/LoadError";
 import useLoader from "@/hooks/useLoader";

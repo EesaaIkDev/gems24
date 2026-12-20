@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { Image } from "@/components/ui/image";
-import { ArrowRight, BadgeCheck, User } from "lucide-react";
+import { ArrowRight, BadgeCheck, User } from "@/components/icons/IconMap";
 import TierBadge from "@/components/common/TierBadge";
 import { isVerified } from "@/lib/verification";
 

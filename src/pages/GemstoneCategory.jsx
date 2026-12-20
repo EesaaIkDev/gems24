@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
-import { Gem } from "lucide-react";
+import { Gem } from "@/components/icons/IconMap";
 import ListingCard from "@/components/listings/ListingCard";
 import ListingGridSkeleton from "@/components/listings/ListingGridSkeleton";
 import EmptyState from "@/components/common/EmptyState";

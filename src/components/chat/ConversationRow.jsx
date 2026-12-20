@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { Image } from "@/components/ui/image";
-import { User } from "lucide-react";
+import { User } from "@/components/icons/IconMap";
 import { formatDistanceToNowStrict } from "date-fns";
 
 export default function ConversationRow({ conversation, other, unread }) {

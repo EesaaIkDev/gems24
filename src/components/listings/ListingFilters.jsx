@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Input } from "@/components/ui/input";
 import BottomSheet from "@/components/ui/bottom-sheet";
-import { SlidersHorizontal } from "lucide-react";
+import { SlidersHorizontal } from "@/components/icons/IconMap";
 import { GlassSelect } from "@/components/liquid-glass/glass-select";
 import { GlassButtonGroup, GlassButtonGroupItem } from "@/components/liquid-glass";
 import { GEM_TYPES, TREATMENTS, cap } from "@/lib/gems";

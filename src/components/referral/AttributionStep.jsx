@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ArrowLeft, Instagram, Link2, Loader2, MoreHorizontal, Users, Youtube } from "lucide-react";
+import { ArrowLeft, Instagram, Link2, Loader2, MoreHorizontal, Users, Youtube } from "@/components/icons/IconMap";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";

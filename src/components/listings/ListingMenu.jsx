@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bookmark, CircleDot, Flag, MoreHorizontal, Pencil, Share2, Trash2 } from "lucide-react";
+import { Bookmark, CircleDot, Flag, MoreHorizontal, Pencil, Share2, Trash2 } from "@/components/icons/IconMap";
 import { base44 } from "@/api/base44Client";
 import ReportSheet from "@/components/moderation/ReportSheet";
 import {

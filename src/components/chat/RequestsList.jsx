@@ -1,6 +1,6 @@
 import React from "react";
 import { Button } from "@/components/ui/button";
-import { UserPlus } from "lucide-react";
+import { UserPlus } from "@/components/icons/IconMap";
 import TraderCard from "@/components/traders/TraderCard";
 import EmptyState from "@/components/common/EmptyState";
 

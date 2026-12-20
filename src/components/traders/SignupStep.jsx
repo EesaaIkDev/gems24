@@ -3,7 +3,7 @@ import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ArrowLeft, Eye, EyeOff, Loader2, Lock, Mail, X } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, Loader2, Lock, Mail, X } from "@/components/icons/IconMap";
 import IconSwap from "@/components/common/IconSwap";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import PasswordStrength, { MIN_PASSWORD_LENGTH } from "@/components/auth/PasswordStrength";

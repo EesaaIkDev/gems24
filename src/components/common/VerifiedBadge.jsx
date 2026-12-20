@@ -1,5 +1,5 @@
 import React from "react";
-import { BadgeCheck } from "lucide-react";
+import { BadgeCheck } from "@/components/icons/IconMap";
 
 export default function VerifiedBadge({ verified, showLabel = false }) {
   if (!verified) return null;

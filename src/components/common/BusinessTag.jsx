@@ -1,5 +1,5 @@
 import React from "react";
-import { Building2 } from "lucide-react";
+import { Building2 } from "@/components/icons/IconMap";
 
 /** Marks a business account wherever a trader is shown. */
 export default function BusinessTag({ className = "" }) {

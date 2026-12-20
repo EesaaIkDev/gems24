@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Image } from "@/components/ui/image";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { FileText, ImagePlus, Camera, Loader2, RefreshCw, Eye, X } from "lucide-react";
+import { FileText, ImagePlus, Camera, Loader2, RefreshCw, Eye, X } from "@/components/icons/IconMap";
 import {
   GlassAccordion,
   GlassAccordionContent,

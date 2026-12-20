@@ -10,7 +10,7 @@ import {
   Star,
   Trash2,
   X,
-} from "lucide-react";
+} from "@/components/icons/IconMap";
 import { GlassButton } from "@/components/liquid-glass/glass-button";
 import { haptic } from "@/lib/despia";
 import PhotoEmptyState from "@/components/listings/PhotoEmptyState";

@@ -1,7 +1,7 @@
 import React from "react";
 import { format } from "date-fns";
 import ReactMarkdown from "react-markdown";
-import { Check, CheckCheck } from "lucide-react";
+import { Check, CheckCheck } from "@/components/icons/IconMap";
 import ChatImage from "@/components/chat/ChatImage";
 
 export default function MessageBubble({ message, mine, deliveryStatus = "sent" }) {

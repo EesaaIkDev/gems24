@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Fingerprint } from "lucide-react";
+import { Fingerprint } from "@/components/icons/IconMap";
 import { isNative, isAppLockEnabled, verifyBiometrics } from "@/lib/despia";
 
 export default function AppLockGate({ children }) {

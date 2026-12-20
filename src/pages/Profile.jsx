@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
 import { Button } from "@/components/ui/button";
-import { Bookmark, ChevronRight, Crown, Gem, MessageCircle, Plus, Settings as SettingsIcon, Users, User } from "lucide-react";
+import { Bookmark, ChevronRight, Crown, Gem, MessageCircle, Plus, Settings as SettingsIcon, Users, User } from "@/components/icons/IconMap";
 import Spinner from "@/components/common/Spinner";
 import SignInPrompt from "@/components/common/SignInPrompt";
 import TierBadge from "@/components/common/TierBadge";

@@ -4,7 +4,7 @@ import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { LOGO_URL } from "@/lib/gems";
 import { useAuth } from "@/lib/AuthContext";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "@/components/icons/IconMap";
 
 export default function SignInPrompt({ title, description, cta = "Log in", to, showLogin = true, onBack }) {
   const { isAuthenticated } = useAuth();
