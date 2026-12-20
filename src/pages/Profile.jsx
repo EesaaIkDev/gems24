@@ -3,7 +3,8 @@ import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
 import { Button } from "@/components/ui/button";
-import { Bookmark, ChevronRight, Crown, Gem, MessageCircle, Plus, Settings as SettingsIcon, Users, User } from "@/components/icons/IconMap";
+import { Bookmark, ChevronRight, Crown, MessageCircle, Plus, Settings as SettingsIcon, Users, User } from "@/components/icons/IconMap";
+import { GemIcon } from "@/components/icons/Gems24Icons";
 import Spinner from "@/components/common/Spinner";
 import SignInPrompt from "@/components/common/SignInPrompt";
 import TierBadge from "@/components/common/TierBadge";
@@ -144,7 +145,7 @@ export default function Profile() {
             <Spinner />
           ) : listings.length === 0 ? (
             <EmptyState
-              icon={Gem}
+              icon={(props) => <GemIcon {...props} size={28} className="text-primary" />}
               title="No listings yet"
               description="Publish your first gemstone to appear in traders' feeds."
               action={
