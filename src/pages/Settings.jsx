@@ -4,7 +4,7 @@ import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { SettingsGroup, SettingsRow } from "@/components/settings/SettingsGroup";
-import { ArrowLeft, CheckCheck, ChevronRight, Crown, FileText, LifeBuoy, LogOut, Moon, ShieldCheck } from "@/components/icons/IconMap";
+import { ArrowLeft, CheckCheck, ChevronRight, Crown, FileText, LifeBuoy, LogOut, Mail, Moon, ShieldCheck } from "@/components/icons/IconMap";
 import SupportSheet from "@/components/settings/SupportSheet";
 import DeleteAccount from "@/components/settings/DeleteAccount";
 import TraderForm from "@/components/traders/TraderForm";
@@ -57,6 +57,19 @@ export default function Settings() {
           <SettingsRow as={Link} to="/admin/verifications" icon={ShieldCheck} label="Verification review" description="AML matches waiting on an admin decision.">
             <ChevronRight className="h-4 w-4 text-muted-foreground" />
           </SettingsRow>
+        </SettingsGroup>
+      )}
+
+      {user && (
+        <SettingsGroup title="Account">
+          <SettingsRow icon={Mail} label="Login email" description="The email you use to sign in.">
+            <span className="text-sm text-muted-foreground">{user.email}</span>
+          </SettingsRow>
+          {trader?.contact_email && trader.contact_email !== user.email && (
+            <SettingsRow icon={Mail} label="Contact email" description="Your public contact email for traders.">
+              <span className="text-sm text-muted-foreground">{trader.contact_email}</span>
+            </SettingsRow>
+          )}
         </SettingsGroup>
       )}
 
