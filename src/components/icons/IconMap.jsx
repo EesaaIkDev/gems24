@@ -117,7 +117,20 @@ export const createIconWrapper = (IconComponent) => {
     // Lucide icons don't accept size prop - they use className for sizing
     if (IconComponent === LucideSettings || IconComponent === LucideFingerprint ||
         IconComponent === LucideCrown || IconComponent === LucideGem) {
-      return <IconComponent className={className} {...props} />;
+      // Convert size number to Tailwind width/height classes
+      const sizeMap = {
+        14: 'w-3.5 h-3.5',
+        16: 'w-4 h-4',
+        18: 'w-[18px] h-[18px]',
+        20: 'w-5 h-5',
+        24: 'w-6 h-6',
+        28: 'w-7 h-7',
+        32: 'w-8 h-8',
+        36: 'w-9 h-9',
+        40: 'w-10 h-10',
+      };
+      const sizeClass = sizeMap[size] || 'w-6 h-6';
+      return <IconComponent className={`${className} ${sizeClass}`} strokeWidth={strokeWidth} {...props} />;
     }
 
     // Gems24 icons use size prop

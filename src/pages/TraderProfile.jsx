@@ -255,6 +255,7 @@ export default function TraderProfile() {
                 connection={connection}
                 context={{ label: `${trader.full_name}'s profile`, path: `/trader/${trader.id}` }}
                 className="w-full"
+                flat={true}
               />
             </div>
           )}

@@ -278,6 +278,7 @@ export default function ListingDetail() {
               }}
               className="w-full rounded-full"
               size="lg"
+              flat={true}
             />
           </div>
         </div>
