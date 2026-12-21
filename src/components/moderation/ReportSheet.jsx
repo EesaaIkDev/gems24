@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { haptic } from "@/lib/despia";
+import useKeyboardFieldScroll from "@/hooks/useKeyboardFieldScroll";
 import ReportSent from "./ReportSent";
 
 const REASONS = [
@@ -20,6 +21,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 
 /** Report a listing or an account (trader or buyer) to the Gems24 team. Signed-in users only. */
 export default function ReportSheet({ open, onOpenChange, targetType, targetId }) {
+  const { actionBarRef, onFocusCapture } = useKeyboardFieldScroll();
   const [reason, setReason] = useState("");
   const [details, setDetails] = useState("");
   const [date, setDate] = useState("");
@@ -57,7 +59,7 @@ export default function ReportSheet({ open, onOpenChange, targetType, targetId }
       {status === "sent" ? (
         <ReportSent replyTo={replyTo} onDone={() => close(false)} />
       ) : (
-        <div className="mx-auto max-w-md space-y-4">
+        <div className="mx-auto max-w-md space-y-4" onFocusCapture={onFocusCapture}>
           <p className="text-sm font-medium">What's the problem with this {noun}?</p>
           <div className="flex flex-wrap gap-2">
             {REASONS.map(([key, label]) => (
@@ -83,9 +85,11 @@ export default function ReportSheet({ open, onOpenChange, targetType, targetId }
             <Input type="date" max={today()} value={date} onChange={(e) => setDate(e.target.value)} className="rounded-xl" />
           </div>
           {error && <p className="rounded-xl bg-destructive/10 px-3 py-2 text-[13px] text-destructive">{error}</p>}
-          <Button variant="destructive" className="w-full" onClick={send} disabled={!reason || tooShort || status !== "idle"}>
-            {status === "sending" ? "Sending…" : "Submit report"}
-          </Button>
+          <div ref={actionBarRef}>
+            <Button variant="destructive" className="w-full" onClick={send} disabled={!reason || tooShort || status !== "idle"}>
+              {status === "sending" ? "Sending…" : "Submit report"}
+            </Button>
+          </div>
           <p className="text-center text-[11px] text-muted-foreground">
             Reports are confidential. The person you report isn't told who reported them.
           </p>

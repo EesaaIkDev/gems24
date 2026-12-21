@@ -40,7 +40,7 @@ export default function NetworkButton({ viewerId, other, connection, context, cl
   // Guests see the button; tapping it opens the sign-in sheet.
   if (!viewerId && !isAuthenticated && other?.id)
     return (
-      <Button type="button" onClick={() => openAuthGate({ intent: "network" })} size={size} className={className}>
+      <Button type="button" onClick={() => openAuthGate({ intent: "network" })} size={size} className={className} variant="default">
         <UserPlus className="w-4 h-4" />
         Request to network
       </Button>
@@ -87,7 +87,7 @@ export default function NetworkButton({ viewerId, other, connection, context, cl
       type="button"
       onClick={onClick}
       disabled={busy || theirTurn}
-      variant={connected ? "default" : theirTurn ? "secondary" : "default"}
+      variant={flat ? (connected ? "default" : theirTurn ? "secondary" : "default") : (connected ? "default" : theirTurn ? "secondary" : "default")}
       size={size}
       className={className}
     >

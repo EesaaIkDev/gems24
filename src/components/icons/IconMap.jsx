@@ -130,7 +130,10 @@ export const createIconWrapper = (IconComponent) => {
         40: 'w-10 h-10',
       };
       const sizeClass = sizeMap[size] || 'w-6 h-6';
-      return <IconComponent className={`${className} ${sizeClass}`} strokeWidth={strokeWidth} {...props} />;
+      // If className already has w/h classes, use those instead
+      const hasSizeClass = /w-\[?\d+|w-\d/.test(className);
+      const finalSizeClass = hasSizeClass ? '' : sizeClass;
+      return <IconComponent className={`${className} ${finalSizeClass}`} strokeWidth={strokeWidth} {...props} />;
     }
 
     // Gems24 icons use size prop
