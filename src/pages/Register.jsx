@@ -44,6 +44,16 @@ export default function Register() {
       setError("Passwords do not match");
       return;
     }
+    // Check if email is already registered in the app users database
+    try {
+      const existing = await base44.entities.Trader.filter({ user_email: email.trim() });
+      if (existing.length > 0) {
+        setError("This email is already registered. Please use a different email or log in.");
+        return;
+      }
+    } catch (err) {
+      // Continue if check fails - backend will handle it
+    }
     setLoading(true);
     try {
       await base44.auth.register({ email, password });
@@ -116,6 +126,9 @@ export default function Register() {
           </div>
         )}
         {otpCode.length === 0 && <div className="mb-6" />}
+        <p className="text-center text-xs text-muted-foreground mb-4">
+          Didn't receive the code? Check your spam/junk folder.
+        </p>
         <Button className="w-full h-12 font-medium" onClick={handleVerify} disabled={loading || otpCode.length < 6}>
           {loading ? (
             <>

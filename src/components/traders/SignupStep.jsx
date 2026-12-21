@@ -40,6 +40,16 @@ export default function SignupStep({ onVerified, onBack, working }) {
       setError("Passwords do not match.");
       return;
     }
+    // Check if email is already registered in the app users database
+    try {
+      const existing = await base44.entities.Trader.filter({ user_email: email.trim() });
+      if (existing.length > 0) {
+        setError("This email is already registered. Please use a different email or log in.");
+        return;
+      }
+    } catch (err) {
+      // Continue if check fails - backend will handle it
+    }
     setLoading(true);
     try {
       await base44.auth.register({ email: email.trim(), password });
@@ -85,6 +95,9 @@ export default function SignupStep({ onVerified, onBack, working }) {
         <h2 className="mt-4 text-center text-[1.375rem] font-bold leading-snug">Verify your email</h2>
         <p className="mt-1.5 text-center text-sm text-muted-foreground">
           We sent a 6-digit code to {email.trim()}
+        </p>
+        <p className="mt-2 text-center text-xs text-muted-foreground">
+          Didn't receive it? Check your spam/junk folder.
         </p>
 
         {error && <p className="mt-4 text-center text-sm text-destructive">{error}</p>}

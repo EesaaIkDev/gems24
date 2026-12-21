@@ -46,7 +46,7 @@ export default function TraderForm({ initial = {}, onSave, saving, submitLabel =
     setUploading(false);
   };
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
     if (!form.full_name.trim()) {
       setError("Please enter your full name.");
@@ -55,6 +55,19 @@ export default function TraderForm({ initial = {}, onSave, saving, submitLabel =
     if (business && form.legal_business_name.trim().length < 2) {
       setError("Please enter your registered business name.");
       return;
+    }
+    // Check if contact email is already in use by another trader
+    if (form.contact_email?.trim()) {
+      try {
+        const existing = await base44.entities.Trader.filter({ contact_email: form.contact_email.trim() });
+        const currentTrader = existing.find(t => t.id !== initial.id);
+        if (currentTrader) {
+          setError("This contact email is already being used by another user. Please use a different email.");
+          return;
+        }
+      } catch (err) {
+        // Continue if check fails
+      }
     }
     setError("");
     const { legal_business_name, business_type, registration_number, year_founded, team_size, website, contact_role, ...personal } = form;
