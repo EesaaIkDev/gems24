@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { haptic } from "@/lib/despia";
 import useKeyboardFieldScroll from "@/hooks/useKeyboardFieldScroll";
+import { hideListing } from "@/lib/hiddenListings";
 import ReportSent from "./ReportSent";
 
 const REASONS = [
@@ -46,6 +47,8 @@ export default function ReportSheet({ open, onOpenChange, targetType, targetId }
       });
       setReplyTo(res.data?.reply_to || "");
       haptic("success");
+      // A reported listing stops appearing for the reporter right away.
+      if (targetType === "listing") hideListing(String(targetId));
       setStatus("sent");
     } catch (e) {
       setError(e?.response?.data?.error || "Couldn't send your report. Please try again.");
@@ -57,7 +60,7 @@ export default function ReportSheet({ open, onOpenChange, targetType, targetId }
   return (
     <BottomSheet open={open} onOpenChange={close} title={`Report ${noun}`}>
       {status === "sent" ? (
-        <ReportSent replyTo={replyTo} onDone={() => close(false)} />
+        <ReportSent replyTo={replyTo} listingHidden={targetType === "listing"} onDone={() => close(false)} />
       ) : (
         <div className="mx-auto max-w-md space-y-4" onFocusCapture={onFocusCapture}>
           <p className="text-sm font-medium">What's the problem with this {noun}?</p>

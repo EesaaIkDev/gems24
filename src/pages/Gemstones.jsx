@@ -20,6 +20,7 @@ import useCountries from "@/hooks/useCountries";
 import { haptic } from "@/lib/despia";
 import { matches, values } from "@/components/common/filterValues";
 import { isVerified } from "@/lib/verification";
+import { isListingHidden } from "@/lib/hiddenListings";
 import Seo from "@/components/seo/Seo";
 import CategoryLinks from "@/components/seo/CategoryLinks";
 import { SITE, absolute } from "@/lib/seo";
@@ -111,7 +112,7 @@ export default function Gemstones() {
         400
       );
       const byTrader = {};
-      rows.filter((l) => l.photos?.length).forEach((l) => {
+      rows.filter((l) => l.photos?.length && !isListingHidden(l.id)).forEach((l) => {
         const list = (byTrader[l.trader_id] ||= []);
         if (list.length < 3) list.push(l);
       });

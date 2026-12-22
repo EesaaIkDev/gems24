@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { getRows, putRow, removeRow } from "@/lib/localdb";
 import { visible } from "@/lib/offlineSync";
+import { hiddenListingIds } from "@/lib/hiddenListings";
 
 export const LISTING_PAGE = 24;
 
@@ -41,6 +42,12 @@ const sortRows = (rows, sort) => {
 
 const dedupe = (rows) => [...new Map(rows.map((r) => [r.id, r])).values()];
 
+// Reported listings stay hidden for the reporter on this device.
+const notHidden = (rows) => {
+  const hidden = hiddenListingIds();
+  return hidden.size ? rows.filter((r) => !hidden.has(String(r.id))) : rows;
+};
+
 const FALLBACK_SORT = "-created_date";
 
 /**
@@ -73,7 +80,7 @@ export default function usePagedListings({ query, sort = "-placement", pageSize 
   const fromCache = useCallback(async () => {
     const { query: q, sort: s, pageSize: n } = JSON.parse(key);
     const rows = visible(await getRows("Listing")).filter((r) => !r._pending && matchesQuery(r, q));
-    return sortRows(rows, s).slice(0, n);
+    return notHidden(sortRows(rows, s)).slice(0, n);
   }, [key]);
 
   const refresh = useCallback(async () => {
@@ -83,7 +90,7 @@ export default function usePagedListings({ query, sort = "-placement", pageSize 
     try {
       const page = await firstPage(q, s, limit);
       if (n !== request.current) return;
-      const items = page.items || [];
+      const items = notHidden(page.items || []);
       setState({ items, cursor: page.has_more ? page.next_cursor : null, error: false });
       await Promise.all(items.map((r) => putRow("Listing", r)));
       if (!page.has_more) {
@@ -122,7 +129,7 @@ export default function usePagedListings({ query, sort = "-placement", pageSize 
     try {
       const page = await base44.entities.Listing.filter(q, { cursor: state.cursor, limit });
       if (n !== request.current) return;
-      const items = page.items || [];
+      const items = notHidden(page.items || []);
       setState((prev) => ({
         ...prev,
         items: dedupe([...(prev.items || []), ...items]),

@@ -2,7 +2,8 @@ import React, { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
-import { ArrowLeft, ChevronRight, FileText, Gem, MapPin, User, X } from "@/components/icons/IconMap";
+import { ArrowLeft, ChevronRight, FileText, Flag, Gem, MapPin, User, X } from "@/components/icons/IconMap";
+import { Button } from "@/components/ui/button";
 import Spinner from "@/components/common/Spinner";
 import LoadError from "@/components/common/LoadError";
 import useLoader from "@/hooks/useLoader";
@@ -16,6 +17,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { cap } from "@/lib/gems";
 import CertificateViewer from "@/components/listings/CertificateViewer";
 import { heldLevel, isVerified } from "@/lib/verification";
+import { isListingHidden } from "@/lib/hiddenListings";
 import Seo from "@/components/seo/Seo";
 import { SITE, absolute, listingAlt, listingPath, listingTitle } from "@/lib/seo";
 
@@ -48,6 +50,20 @@ export default function ListingDetail() {
     return <LoadError title="Listing unavailable" description="This stone may have been removed." onRetry={reload} />;
 
   const { listing, owner } = data;
+
+  if (isListingHidden(listing.id))
+    return (
+      <div className="mx-auto flex max-w-md flex-col items-center px-6 py-24 text-center">
+        <Flag className="h-10 w-10 text-muted-foreground" />
+        <h1 className="mt-4 font-heading text-xl font-semibold">Listing hidden</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          You've reported this listing, so it won't appear for you while the Gems24 team reviews it.
+        </p>
+        <Button asChild variant="outline" className="mt-6">
+          <Link to="/gemstones">Back to the marketplace</Link>
+        </Button>
+      </div>
+    );
 
   const photos = listing.photos?.length ? listing.photos : [];
   const certs = (listing.certificates || []).filter((c) => c?.file_uri);

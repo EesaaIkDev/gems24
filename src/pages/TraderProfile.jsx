@@ -27,6 +27,7 @@ import {
 import Seo from "@/components/seo/Seo";
 import ProfileActionsMenu from "@/components/moderation/ProfileActionsMenu";
 import { useBlockedIds } from "@/lib/blocks";
+import { isListingHidden } from "@/lib/hiddenListings";
 import { SITE, absolute } from "@/lib/seo";
 
 export default function TraderProfile() {
@@ -51,7 +52,9 @@ export default function TraderProfile() {
   const { data, loading, error, reload } = useLoader(async () => {
     const [t, rows] = await Promise.all([
       base44.entities.Trader.get(id),
-      base44.entities.Listing.filter({ trader_id: id }, "-created_date", 100),
+      base44.entities.Listing.filter({ trader_id: id }, "-created_date", 100).then((rows) =>
+        rows.filter((l) => !isListingHidden(l.id))
+      ),
     ]);
     return { trader: t, listings: rows };
   }, [id]);

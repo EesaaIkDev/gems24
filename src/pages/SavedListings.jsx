@@ -11,6 +11,7 @@ import EmptyState from "@/components/common/EmptyState";
 import LoadError from "@/components/common/LoadError";
 import SignInPrompt from "@/components/common/SignInPrompt";
 import useSavedListings from "@/hooks/useSavedListings";
+import { isListingHidden } from "@/lib/hiddenListings";
 
 export default function SavedListings() {
   const { saved, isLoading, remove, signedIn } = useSavedListings();
@@ -50,7 +51,7 @@ export default function SavedListings() {
         ) : (
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
-              {saved.filter((s) => byId[s.listing_id]).map((s) => (
+              {saved.filter((s) => byId[s.listing_id] && !isListingHidden(s.listing_id)).map((s) => (
                 <ListingCard key={s.id} listing={byId[s.listing_id]} />
               ))}
             </div>
