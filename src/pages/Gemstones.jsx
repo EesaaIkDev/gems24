@@ -70,7 +70,7 @@ export default function Gemstones() {
   const listings = stones.items;
 
   const countryNames = useMemo(() => [...new Set([...countries.map((c) => c.name), ...(listings || []).map((l) => l.trader_country), ...(traders || []).map((t) => t.country)].filter(Boolean))].sort(), [countries, listings, traders]);
-  const specialties = useMemo(() => [...new Set([...GEM_TYPES, ...(traders || []).flatMap((t) => t.specialties || [])])], [traders]);
+  const specialties = useMemo(() => [...new Set([...GEM_TYPES, ...(traders || []).flatMap((t) => t.specialties || [])])].filter((s) => s && !s.toLowerCase().includes("blah")).sort(), [traders]);
 
   // Filtering and grade-first order happen on the server; only free-text search
   // runs here, over the pages loaded so far (LoadMore keeps fetching while searching).
