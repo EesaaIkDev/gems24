@@ -1,11 +1,18 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bookmark, CircleDot, Flag, MoreHorizontal, Pencil, Share2, Trash2 } from "@/components/icons/IconMap";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Bookmark01Icon, Delete02Icon, EllipsisIcon, HeartIcon, Edit01Icon, Share08Icon } from "@hugeicons/core-free-icons";
+import { CircleDot, Flag } from "@/components/icons/IconMap";
 import { base44 } from "@/api/base44Client";
 import ReportSheet from "@/components/moderation/ReportSheet";
 import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+  GlassMenu,
+  GlassMenuContent,
+  GlassMenuItem,
+  GlassMenuLabel,
+  GlassMenuSeparator,
+  GlassMenuTrigger,
+} from "@/components/liquid-glass/glass-menu";
 import { useToast } from "@/components/ui/use-toast";
 import useSavedListings from "@/hooks/useSavedListings";
 import { shareListing } from "@/lib/shareListing";
@@ -39,29 +46,27 @@ export default function ListingMenu({ listing, isOwner }) {
     toast({ title: `Marked as ${status}` });
   };
 
-  const item = "gap-2.5 rounded-lg py-2.5 text-sm";
-
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger
+      <GlassMenu>
+        <GlassMenuTrigger
           aria-label="Listing actions"
           className="glass-press flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground"
         >
-          <MoreHorizontal className="h-5 w-5" />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-56 rounded-xl border-border bg-popover/90 p-1.5 shadow-lg backdrop-blur-xl backdrop-saturate-150">
-          <DropdownMenuItem className={item} onSelect={handleSave}>
-            <Bookmark className={`h-4 w-4 ${saved ? "fill-primary text-primary" : ""}`} /> {saved ? "Saved" : "Save gemstone"}
-          </DropdownMenuItem>
-          <DropdownMenuItem className={item} onSelect={share}>
-            <Share2 className="h-4 w-4" /> Share listing
-          </DropdownMenuItem>
+          <HugeiconsIcon icon={EllipsisIcon} />
+        </GlassMenuTrigger>
+        <GlassMenuContent align="end" className="w-56">
+          <GlassMenuItem onSelect={handleSave}>
+            <HugeiconsIcon icon={saved ? HeartIcon : Bookmark01Icon} /> {saved ? "Saved" : "Save gemstone"}
+          </GlassMenuItem>
+          <GlassMenuItem onSelect={share}>
+            <HugeiconsIcon icon={Share08Icon} /> Share listing
+          </GlassMenuItem>
           {!isOwner && (
             <>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                className={`${item} text-destructive focus:text-destructive`}
+              <GlassMenuSeparator />
+              <GlassMenuItem
+                destructive
                 onSelect={async () =>
                   (await base44.auth.isAuthenticated())
                     ? setReportOpen(true)
@@ -69,31 +74,29 @@ export default function ListingMenu({ listing, isOwner }) {
                 }
               >
                 <Flag className="h-4 w-4" /> Report listing
-              </DropdownMenuItem>
+              </GlassMenuItem>
             </>
           )}
           {isOwner && (
             <>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem className={item} onSelect={() => navigate(`/my-listings/${listing.id}/edit`)}>
-                <Pencil className="h-4 w-4" /> Edit listing
-              </DropdownMenuItem>
-              <DropdownMenuLabel className="px-2 pt-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                Availability
-              </DropdownMenuLabel>
+              <GlassMenuSeparator />
+              <GlassMenuItem onSelect={() => navigate(`/my-listings/${listing.id}/edit`)}>
+                <HugeiconsIcon icon={Edit01Icon} /> Edit listing
+              </GlassMenuItem>
+              <GlassMenuLabel>Availability</GlassMenuLabel>
               {STATUSES.filter((s) => s !== listing.status).map((s) => (
-                <DropdownMenuItem key={s} className={item} onSelect={() => setStatus(s)}>
+                <GlassMenuItem key={s} onSelect={() => setStatus(s)}>
                   <CircleDot className="h-4 w-4" /> Mark as {cap(s).toLowerCase()}
-                </DropdownMenuItem>
+                </GlassMenuItem>
               ))}
-              <DropdownMenuSeparator />
-              <DropdownMenuItem className={`${item} text-destructive focus:text-destructive`} onSelect={() => setConfirmDelete(true)}>
-                <Trash2 className="h-4 w-4" /> Delete listing
-              </DropdownMenuItem>
+              <GlassMenuSeparator />
+              <GlassMenuItem destructive onSelect={() => setConfirmDelete(true)}>
+                <HugeiconsIcon icon={Delete02Icon} /> Delete listing
+              </GlassMenuItem>
             </>
           )}
-        </DropdownMenuContent>
-      </DropdownMenu>
+        </GlassMenuContent>
+      </GlassMenu>
       {!isOwner && (
         <ReportSheet open={reportOpen} onOpenChange={setReportOpen} targetType="listing" targetId={listing.id} />
       )}

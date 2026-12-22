@@ -1,8 +1,14 @@
 import React, { useState } from "react";
-import { Ban, Flag, MoreHorizontal } from "@/components/icons/IconMap";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { EllipsisIcon } from "@hugeicons/core-free-icons";
+import { Ban, Flag } from "@/components/icons/IconMap";
 import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+  GlassMenu,
+  GlassMenuContent,
+  GlassMenuItem,
+  GlassMenuSeparator,
+  GlassMenuTrigger,
+} from "@/components/liquid-glass/glass-menu";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -29,7 +35,6 @@ export default function ProfileActionsMenu({ trader, signedIn, canBlock, onBlock
     onBlockChange?.();
   };
 
-  const item = "gap-2.5 rounded-lg py-2.5 text-sm";
   return (
     <div className="flex items-center gap-1">
       {signedIn && (
@@ -41,27 +46,27 @@ export default function ProfileActionsMenu({ trader, signedIn, canBlock, onBlock
           <Flag className="h-4 w-4" /> Report
         </button>
       )}
-      <DropdownMenu>
-        <DropdownMenuTrigger
+      <GlassMenu>
+        <GlassMenuTrigger
           aria-label="Profile actions"
           className="glass-press flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground"
         >
-          <MoreHorizontal className="h-5 w-5" />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-52 rounded-xl border-border bg-popover/90 p-1.5 shadow-lg backdrop-blur-xl">
-          <DropdownMenuItem className={item} onSelect={requireLogin(() => setReportOpen(true))}>
+          <HugeiconsIcon icon={EllipsisIcon} />
+        </GlassMenuTrigger>
+        <GlassMenuContent align="end" className="w-52">
+          <GlassMenuItem onSelect={requireLogin(() => setReportOpen(true))}>
             <Flag className="h-4 w-4" /> Report account
-          </DropdownMenuItem>
+          </GlassMenuItem>
           {(canBlock || !signedIn) && (
-            <DropdownMenuItem
-              className={`${item} text-destructive focus:text-destructive`}
-              onSelect={requireLogin(() => (isBlocked ? toggleBlock() : setConfirm(true)))}
-            >
-              <Ban className="h-4 w-4" /> {isBlocked ? "Unblock" : "Block"}
-            </DropdownMenuItem>
+            <>
+              <GlassMenuSeparator />
+              <GlassMenuItem destructive onSelect={requireLogin(() => (isBlocked ? toggleBlock() : setConfirm(true)))}>
+                <Ban className="h-4 w-4" /> {isBlocked ? "Unblock" : "Block"}
+              </GlassMenuItem>
+            </>
           )}
-        </DropdownMenuContent>
-      </DropdownMenu>
+        </GlassMenuContent>
+      </GlassMenu>
       <ReportSheet open={reportOpen} onOpenChange={setReportOpen} targetType="trader" targetId={trader.id} />
       <AlertDialog open={confirm} onOpenChange={setConfirm}>
         <AlertDialogContent>
