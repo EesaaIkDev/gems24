@@ -21,7 +21,18 @@ export const shuftiSign = async (raw: string, key = SHUFTI_SECRET) => sha256(raw
 
 let seq = 0;
 const now = () => new Date().toISOString();
-const matches = (row: Row, q: Row = {}) => Object.entries(q).every(([k, v]) => row[k] === v);
+const matchValue = (actual: any, cond: any): boolean => {
+  if (cond && typeof cond === 'object' && !Array.isArray(cond)) {
+    return Object.entries(cond).every(([op, v]) => {
+      if (op === '$ne') return actual !== v;
+      if (op === '$in') return Array.isArray(v) && v.includes(actual);
+      if (op === '$gte') return (actual as any) >= (v as any);
+      return actual === v;
+    });
+  }
+  return actual === cond;
+};
+const matches = (row: Row, q: Row = {}) => Object.entries(q).every(([k, v]) => matchValue(row[k], v));
 
 function entity(name: string) {
   const rows = () => (db[name] ??= []);

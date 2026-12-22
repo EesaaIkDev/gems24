@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { getRows, putRow, removeRow } from "@/lib/localdb";
 import { visible } from "@/lib/offlineSync";
-import { hiddenListingIds } from "@/lib/hiddenListings";
+import { hiddenListingIds, syncHiddenListings } from "@/lib/hiddenListings";
 
 export const LISTING_PAGE = 24;
 
@@ -88,6 +88,7 @@ export default function usePagedListings({ query, sort = "-placement", pageSize 
     const n = ++request.current;
     const { query: q, sort: s, pageSize: limit } = JSON.parse(key);
     try {
+      await syncHiddenListings();
       const page = await firstPage(q, s, limit);
       if (n !== request.current) return;
       const items = notHidden(page.items || []);
