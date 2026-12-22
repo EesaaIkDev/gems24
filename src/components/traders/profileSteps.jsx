@@ -6,8 +6,8 @@ import { BUSINESS_TYPES, TEAM_SIZES } from "@/lib/gems";
 import { chipClass as chip } from "@/components/common/filterChip";
 import CountrySelect from "./CountrySelect";
 import PhotoStep from "./PhotoStep";
+import GemstoneSelect from "./GemstoneSelect";
 
-const SPECIALTY_WORD_LIMIT = 20;
 const BIO_WORD_LIMIT = 70;
 
 const text = (key, { autoFocus, type, placeholder } = {}) => ({ form, set }) => (
@@ -37,24 +37,12 @@ const choices = (key, options) => ({ form, set }) => (
   </div>
 );
 
-const specialtiesStep = (title, placeholder) => ({
+const specialtiesStep = (title) => ({
   key: "specialties",
   title,
-  hint: "Separate with commas.",
+  hint: "Select the gemstone types you specialise in.",
   optional: true,
-  render: ({ form, set }) => (
-    <>
-      <Textarea
-        rows={3}
-        placeholder={placeholder}
-        value={form.specialtiesText}
-        onChange={(e) => set("specialtiesText", limitWords(e.target.value, SPECIALTY_WORD_LIMIT))}
-      />
-      <p className="mt-2 text-xs text-muted-foreground">
-        {countWords(form.specialtiesText)}/{SPECIALTY_WORD_LIMIT} words
-      </p>
-    </>
-  ),
+  render: ({ form, set }) => <GemstoneSelect value={form.specialties} onChange={(v) => set("specialties", v)} />,
 });
 
 const bioStep = (title) => ({
@@ -140,7 +128,7 @@ function businessSteps() {
       optional: true,
       render: choices("team_size", TEAM_SIZES.map((s) => ({ value: s, label: s === "1" ? "Just me" : s }))),
     },
-    specialtiesStep("What does your business specialise in?", "e.g. Calibrated sapphire parcels, unheated rubies"),
+    specialtiesStep("What does your business specialise in?"),
     bioStep("Tell buyers about your business"),
     {
       key: "website",
@@ -202,7 +190,7 @@ export function buildSteps(accountType, traderKind) {
   ];
 
   if (accountType === "trader") {
-    steps.push(specialtiesStep("What do you specialise in?", "e.g. Ceylon blue sapphires, unheated padparadscha"));
+    steps.push(specialtiesStep("What do you specialise in?"));
   }
 
   steps.push(

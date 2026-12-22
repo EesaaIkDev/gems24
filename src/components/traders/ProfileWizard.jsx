@@ -32,7 +32,7 @@ export default function ProfileWizard({ initial = {}, accountType, traderKind, o
     years_experience: initial.years_experience ?? "",
     bio: initial.bio || "",
     contact_email: initial.contact_email || "",
-    specialtiesText: (initial.specialties || []).join(", "),
+    specialties: initial.specialties || [],
     legal_business_name: initial.legal_business_name || "",
     business_type: initial.business_type || "",
     registration_number: initial.registration_number || "",
@@ -70,7 +70,7 @@ export default function ProfileWizard({ initial = {}, accountType, traderKind, o
       city: form.city,
       bio: form.bio,
       contact_email: form.contact_email,
-      specialties: form.specialtiesText.split(",").map((s) => s.trim()).filter(Boolean),
+      specialties: form.specialties,
       years_experience: form.years_experience === "" ? undefined : Number(form.years_experience),
       ...(business ? businessDetails(form) : {}),
     });

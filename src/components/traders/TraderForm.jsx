@@ -12,8 +12,8 @@ import { countWords, limitWords } from "@/lib/words";
 import CountrySelect from "./CountrySelect";
 import BusinessFields, { businessForm } from "./BusinessFields";
 import { businessDetails } from "./ProfileWizard";
+import GemstoneSelect from "./GemstoneSelect";
 
-const SPECIALTY_WORD_LIMIT = 20;
 const BIO_WORD_LIMIT = 70;
 
 export default function TraderForm({ initial = {}, onSave, saving, submitLabel = "Save profile" }) {
@@ -29,7 +29,7 @@ export default function TraderForm({ initial = {}, onSave, saving, submitLabel =
     bio: initial.bio || "",
     contact_email: initial.contact_email || "",
   });
-  const [specialtiesText, setSpecialtiesText] = useState((initial.specialties || []).join(", "));
+  const [specialties, setSpecialties] = useState(initial.specialties || []);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
 
@@ -65,7 +65,7 @@ export default function TraderForm({ initial = {}, onSave, saving, submitLabel =
           setError("This contact email is already being used by another user. Please use a different email.");
           return;
         }
-      } catch (err) {
+      } catch {
         // Continue if check fails
       }
     }
@@ -76,10 +76,7 @@ export default function TraderForm({ initial = {}, onSave, saving, submitLabel =
       ...(business
         ? businessDetails({ legal_business_name, business_name: form.business_name, business_type, registration_number, year_founded: String(year_founded ?? ""), team_size, website, contact_role })
         : {}),
-      specialties: specialtiesText
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean),
+      specialties,
       years_experience: form.years_experience === "" ? undefined : Number(form.years_experience),
     });
   };
@@ -137,18 +134,7 @@ export default function TraderForm({ initial = {}, onSave, saving, submitLabel =
         />
       </div>
 
-      <div className="space-y-1.5">
-        <Label>What do you specialise in?</Label>
-        <Textarea
-          rows={2}
-          placeholder="e.g. Ceylon blue sapphires, unheated padparadscha, rough spinel"
-          value={specialtiesText}
-          onChange={(e) => setSpecialtiesText(limitWords(e.target.value, SPECIALTY_WORD_LIMIT))}
-        />
-        <p className="text-xs text-muted-foreground">
-          Separate with commas · {countWords(specialtiesText)}/{SPECIALTY_WORD_LIMIT} words
-        </p>
-      </div>
+      <GemstoneSelect value={specialties} onChange={setSpecialties} />
 
       <div className="space-y-1.5">
         <Label>Short bio</Label>
