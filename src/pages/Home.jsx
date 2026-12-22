@@ -28,10 +28,18 @@ export default function Home() {
   );
   const traders = tradersQuery.rows || [];
 
+  const loadConnections = () => {
+    if (!viewer?.id) return Promise.resolve(setConnections([]));
+    return listMyConnections(viewer.id).then(setConnections).catch(() => setConnections([]));
+  };
+
   useEffect(() => {
     if (loading) return;
-    if (!viewer?.id) return setConnections([]);
-    listMyConnections(viewer.id).then(setConnections).catch(() => setConnections([]));
+    loadConnections();
+    // Pull-to-refresh re-resolves the network too, so new connections change the feed.
+    window.addEventListener("app:refresh", loadConnections);
+    return () => window.removeEventListener("app:refresh", loadConnections);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [viewer?.id, loading]);
 
   const tradersById = useMemo(() => Object.fromEntries(traders.map((t) => [t.id, t])), [traders]);

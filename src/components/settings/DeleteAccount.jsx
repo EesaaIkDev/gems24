@@ -22,33 +22,13 @@ export default function DeleteAccount({ trader }) {
     setBusy(true);
     setError("");
     try {
-      const [asA, asB, sent, received] = await Promise.all([
-        base44.entities.Conversation.filter({ participant_a_id: trader.id }),
-        base44.entities.Conversation.filter({ participant_b_id: trader.id }),
-        base44.entities.Connection.filter({ requester_id: trader.id }),
-        base44.entities.Connection.filter({ recipient_id: trader.id }),
-      ]);
-      const conversations = [...asA, ...asB];
-      const messageBatches = await Promise.all(
-        conversations.map((c) => base44.entities.Message.filter({ conversation_id: c.id }))
-      );
-      await Promise.all([
-        ...messageBatches.flat().map((m) => base44.entities.Message.delete(m.id)),
-        ...[...sent, ...received].map((c) => base44.entities.Connection.delete(c.id)),
-      ]);
-      // Every stone this trader ever published goes before the profile does, and
-      // we keep sweeping until nothing is left, so no listing can survive the
-      // account and stay visible to other users.
-      for (let pass = 0; pass < 10; pass += 1) {
-        await base44.entities.Listing.deleteMany({ trader_id: trader.id });
-        const left = await base44.entities.Listing.filter({ trader_id: trader.id });
-        if (left.length === 0) break;
-      }
-      await Promise.all(conversations.map((c) => base44.entities.Conversation.delete(c.id)));
-      await base44.entities.Trader.delete(trader.id);
+      // Server-side deletion: the function removes the trader, every listing,
+      // conversation, message, connection and verification row with the service
+      // role, so nothing can survive a partial client-side failure.
+      await base44.functions.invoke("deleteAccount", { confirm: "DELETE" });
       base44.auth.logout("/");
     } catch (err) {
-      setError(err.message || "Deletion failed. Please try again.");
+      setError(err?.response?.data?.error || err.message || "Deletion failed. Please try again.");
       setBusy(false);
     }
   };
