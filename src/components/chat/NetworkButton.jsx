@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Check, Clock, MessageCircle, UserPlus } from "@/components/icons/IconMap";
-import { Button as GlassCapableButton, buttonVariants } from "@/components/ui/button";
+import { Button as GlassCapableButton } from "@/components/ui/button";
 import { findOrCreateConversation } from "@/lib/chat";
 import {
   canMessage,
@@ -21,8 +21,24 @@ import { openAuthGate } from "@/lib/authGate";
  */
 // `flat`: a solid button without the WebGL glass layer — for long scrolling lists like the feed,
 // where many live glass canvases repaint during scroll and can bleed into neighbouring cards.
-function FlatButton({ variant, size, className, ...props }) {
-  return <button className={buttonVariants({ variant, size, className })} {...props} />;
+// Styles are spelled out (not via buttonVariants) so no glass/backdrop utility can leak in.
+const FLAT_VARIANT_STYLES = {
+  default: "bg-[oklch(63%_0.153_153)] text-white hover:opacity-95 dark:text-[oklch(17.39%_0.0041_286)]",
+  secondary: "border border-border bg-card text-foreground hover:bg-secondary",
+};
+const FLAT_SIZE_STYLES = {
+  default: "h-12 px-5",
+  sm: "h-10 px-3.5 text-sm",
+  lg: "h-12 px-8",
+  icon: "h-11 w-11",
+};
+function FlatButton({ variant = "default", size = "default", className = "", ...props }) {
+  return (
+    <button
+      className={`rounded-lg font-heading inline-flex items-center justify-center gap-2 whitespace-nowrap text-[15px] font-semibold transition-[transform,background-color,border-color,opacity] duration-200 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 ${FLAT_VARIANT_STYLES[variant] || FLAT_VARIANT_STYLES.default} ${FLAT_SIZE_STYLES[size] || FLAT_SIZE_STYLES.default} ${className}`}
+      {...props}
+    />
+  );
 }
 
 export default function NetworkButton({ viewerId, other, connection, context, className = "", size, flat = false }) {

@@ -251,8 +251,9 @@ export const LogOutIcon = ({ className = "", size = 24 }) => (
 
 export const GemIcon = ({ className = "", active = false, size = 24 }) => (
   <Gems24Icon className={className} size={size} color={active ? "#00a86b" : "currentColor"}>
-    <path d="M6 3h12l4 9-12 12L2 12Z" />
-    <path d="M6 3l4 9-4 9M18 3l-4 9 4 9M10 12h4" />
+    <path d="M6 3h12l4 6-10 13L2 9l4-6Z" />
+    <path d="M2 9h20" />
+    <path d="M11 3 8 9l4 13 4-13-3-6" />
   </Gems24Icon>
 );
 
@@ -515,10 +516,9 @@ export const MailXIcon = ({ className = "", size = 24 }) => (
 
 export const MailCheckIcon = ({ className = "", size = 24 }) => (
   <Gems24Icon className={className} size={size}>
-    <path d="M24 7l-7 5-7 5" />
-    <path d="M3 10l7 5 7-5" />
-    <rect x="3" y="4" width="18" height="16" rx="2" />
-    <path d="m16 16-4 4-4-4" />
+    <rect x="2.5" y="5" width="19" height="14" rx="2" />
+    <path d="m3.5 7.5 8.5 5.5 8.5-5.5" />
+    <path d="m15.8 13.6-2.3 2.3-1.2-1.2" />
   </Gems24Icon>
 );
 

@@ -11,7 +11,9 @@ export default function useKeyboardFieldScroll() {
   const actionBarRef = useRef(null);
 
   const scrollFieldIntoView = (el) => {
-    const scroller = document.getElementById("app-scroll");
+    // Sheets/drawers render their own .app-scroll container in a portal — scroll
+    // the nearest one to the field, falling back to the main app scroller.
+    const scroller = el.closest?.(".app-scroll") || document.getElementById("app-scroll");
     const bar = actionBarRef.current;
     if (!scroller || !(el instanceof HTMLElement)) return;
     const srect = scroller.getBoundingClientRect();
