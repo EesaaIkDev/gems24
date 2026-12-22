@@ -74,7 +74,6 @@ export default function FeedPost({ listing, trader, viewerId, connection }) {
             connection={connection}
             context={{ label: `${listing.weight_carats} ct ${cap(listing.gemstone_type)}`, path: listingPath(listing) }}
             className="mt-3 w-full"
-            flat
           />
         )}
       </div>

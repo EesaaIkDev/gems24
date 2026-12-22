@@ -21,6 +21,7 @@ export default function AdminVerifications() {
   const [notes, setNotes] = useState({});
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -96,6 +97,31 @@ export default function AdminVerifications() {
           );
         })
       )}
+
+      <div className="rounded-xl border border-border bg-card p-4 space-y-2">
+        <p className="font-semibold">Marketplace cleanup</p>
+        <p className="text-xs text-muted-foreground">
+          Removes listings whose trader account no longer exists — stones left behind by accounts deleted before server-side deletion.
+        </p>
+        <Button
+          variant="outline"
+          disabled={!!busy}
+          onClick={async () => {
+            setBusy("purge");
+            setError("");
+            try {
+              const { data } = await base44.functions.invoke("purgeOrphanListings", { confirm: "PURGE" });
+              setNotice(`Removed ${data.removed} orphaned listing${data.removed === 1 ? "" : "s"} (${data.scanned} scanned).`);
+            } catch (err) {
+              setError(err?.response?.data?.error || "Cleanup failed.");
+            }
+            setBusy("");
+          }}
+        >
+          {busy === "purge" ? "Cleaning up…" : "Remove orphaned listings"}
+        </Button>
+        {notice && <p className="text-xs text-primary">{notice}</p>}
+      </div>
     </div>
   );
 }

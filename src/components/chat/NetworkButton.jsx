@@ -17,32 +17,11 @@ import { openAuthGate } from "@/lib/authGate";
 /**
  * Request-and-accept network button. Tapping it sends a request that the other
  * trader has to accept — nobody is connected automatically. Once accepted the
- * same button opens the chat.
+ * same button opens the chat. Rendered through the shared Button, which maps
+ * solid variants onto the kit's GlassButton (clear glass, tint 0).
  */
-// `flat`: a solid button without the WebGL glass layer — for long scrolling lists like the feed,
-// where many live glass canvases repaint during scroll and can bleed into neighbouring cards.
-// Styles are spelled out (not via buttonVariants) so no glass/backdrop utility can leak in.
-const FLAT_VARIANT_STYLES = {
-  default: "bg-[oklch(63%_0.153_153)] text-white hover:opacity-95 dark:text-[oklch(17.39%_0.0041_286)]",
-  secondary: "border border-border bg-card text-foreground hover:bg-secondary",
-};
-const FLAT_SIZE_STYLES = {
-  default: "h-12 px-5",
-  sm: "h-10 px-3.5 text-sm",
-  lg: "h-12 px-8",
-  icon: "h-11 w-11",
-};
-function FlatButton({ variant = "default", size = "default", className = "", ...props }) {
-  return (
-    <button
-      className={`rounded-lg font-heading inline-flex items-center justify-center gap-2 whitespace-nowrap text-[15px] font-semibold transition-[transform,background-color,border-color,opacity] duration-200 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 ${FLAT_VARIANT_STYLES[variant] || FLAT_VARIANT_STYLES.default} ${FLAT_SIZE_STYLES[size] || FLAT_SIZE_STYLES.default} ${className}`}
-      {...props}
-    />
-  );
-}
-
-export default function NetworkButton({ viewerId, other, connection, context, className = "", size, flat = false }) {
-  const Button = flat ? FlatButton : GlassCapableButton;
+export default function NetworkButton({ viewerId, other, connection, context, className = "", size }) {
+  const Button = GlassCapableButton;
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
   const [conn, setConn] = useState(connection ?? null);
@@ -103,7 +82,7 @@ export default function NetworkButton({ viewerId, other, connection, context, cl
       type="button"
       onClick={onClick}
       disabled={busy || theirTurn}
-      variant={flat ? (connected ? "default" : theirTurn ? "secondary" : "default") : (connected ? "default" : theirTurn ? "secondary" : "default")}
+      variant={connected ? "default" : theirTurn ? "secondary" : "default"}
       size={size}
       className={className}
     >
