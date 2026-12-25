@@ -2,7 +2,7 @@
 
 export const SITE = {
   name: "Gems24",
-  url: "https://gems24.base44.app",
+  url: "https://gems24.lk",
   logo: "https://media.base44.com/images/public/6a661583e07cf311ecceee39/497267ee2_Gems24-logo.png",
   socialImage:
     "https://media.base44.com/images/public/6a661583e07cf311ecceee39/497267ee2_Gems24-logo.png",
