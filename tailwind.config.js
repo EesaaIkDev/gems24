@@ -92,7 +92,11 @@ module.exports = {
   			}
   		},
   		boxShadow: {
-  			float: '0 1px 3px rgba(0, 0, 0, 0.06)'
+  			float: '0 1px 3px rgba(0, 0, 0, 0.06)',
+  			/* Floating surfaces: the bigger the surface, the deeper the shadow. */
+  			menu: 'var(--shadow-menu)',
+  			dialog: 'var(--shadow-dialog)',
+  			sheet: 'var(--shadow-sheet)'
   		},
   		fontFamily: {
   			heading: ['var(--font-heading)'],

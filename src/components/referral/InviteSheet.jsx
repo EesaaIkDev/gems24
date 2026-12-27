@@ -1,5 +1,7 @@
 import React, { useState } from "react";
-import { Drawer } from "vaul";
+import * as Dialog from "@radix-ui/react-dialog";
+import SheetSurface from "@/components/ui/sheet-surface";
+import { SheetGrip, SheetHandle } from "@/components/ui/sheet-grip";
 import { Link2, QrCode, Share2, X } from "@/components/icons/IconMap";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/use-toast";
@@ -25,15 +27,16 @@ export default function InviteSheet({ open, onOpenChange, name, code }) {
   const iconBtn = "tap-scale flex h-11 w-11 items-center justify-center rounded-full text-foreground";
 
   return (
-    <Drawer.Root open={open} onOpenChange={onOpenChange}>
-      <Drawer.Portal>
-        <Drawer.Overlay className="fixed inset-0 z-50 bg-black/40" />
-        <Drawer.Content
-          className="fixed inset-x-0 bottom-0 z-50 flex h-[92dvh] flex-col rounded-t-2xl border-t border-border bg-background text-foreground shadow-float outline-none"
-          style={{ paddingBottom: "calc(var(--safe-bottom) + 1.25rem)" }}
-        >
-          <Drawer.Title className="sr-only">Invite a trader</Drawer.Title>
-          <Drawer.Handle className="mx-auto mt-4 h-1 w-10 shrink-0 rounded-full bg-border" />
+    <SheetSurface
+      open={open}
+      onOpenChange={onOpenChange}
+      className="h-[92dvh] rounded-t-2xl text-foreground"
+      paddingBottom="var(--safe-bottom) + 1.25rem"
+      aria-describedby={undefined}
+    >
+      <Dialog.Title className="sr-only">Invite a trader</Dialog.Title>
+      <SheetGrip className="flex min-h-0 flex-1 flex-col">
+          <SheetHandle />
 
           <div className="flex items-center justify-between px-5 pt-3">
             <button className={`${iconBtn} border border-border hover:bg-secondary`} onClick={() => onOpenChange(false)} aria-label="Close">
@@ -58,13 +61,12 @@ export default function InviteSheet({ open, onOpenChange, name, code }) {
             <InviteCard name={name} code={code} showQr={showQr} />
           </div>
 
+      </SheetGrip>
           <div className="px-6">
             <Button onClick={share} size="lg" className="h-12 w-full">
               <Share2 className="h-4 w-4" /> Share Invite Link
             </Button>
           </div>
-        </Drawer.Content>
-      </Drawer.Portal>
-    </Drawer.Root>
+    </SheetSurface>
   );
 }

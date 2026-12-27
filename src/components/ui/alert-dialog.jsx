@@ -1,38 +1,54 @@
 import * as React from "react"
 import * as AlertDialogPrimitive from "@radix-ui/react-alert-dialog"
+import { AnimatePresence, motion } from "framer-motion"
 
+import { useOpenState, withOpenState } from "@/components/ui/open-state"
+import { SURFACE_MOTION, SURFACE_SPRING } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 import { buttonVariants } from "@/components/ui/button"
 
-const AlertDialog = AlertDialogPrimitive.Root
+const AlertDialog = withOpenState(AlertDialogPrimitive.Root)
 
 const AlertDialogTrigger = AlertDialogPrimitive.Trigger
 
 const AlertDialogPortal = AlertDialogPrimitive.Portal
 
 const AlertDialogOverlay = React.forwardRef(({ className, ...props }, ref) => (
-  <AlertDialogPrimitive.Overlay
-    className={cn(
-      "fixed inset-0 z-50 bg-black/40 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
-      className
-    )}
-    {...props}
-    ref={ref} />
+  <AlertDialogPrimitive.Overlay forceMount asChild ref={ref} {...props}>
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={SURFACE_SPRING}
+      className={cn("fixed inset-0 z-50 bg-black/45 data-[state=closed]:!pointer-events-none", className)} />
+  </AlertDialogPrimitive.Overlay>
 ))
 AlertDialogOverlay.displayName = AlertDialogPrimitive.Overlay.displayName
 
-const AlertDialogContent = React.forwardRef(({ className, ...props }, ref) => (
-  <AlertDialogPortal>
-    <AlertDialogOverlay />
-    <AlertDialogPrimitive.Content
-      ref={ref}
-      className={cn(
-        "fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 rounded-xl border bg-background p-6 shadow-float duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] sm:rounded-lg",
-        className
+const AlertDialogContent = React.forwardRef(({ className, children, ...props }, ref) => {
+  const open = useOpenState()
+  return (
+    <AnimatePresence>
+      {open && (
+        <AlertDialogPortal key="dialog" forceMount>
+          <AlertDialogOverlay />
+          <AlertDialogPrimitive.Content forceMount asChild ref={ref} {...props}>
+            <motion.div
+              {...SURFACE_MOTION}
+              data-surface="dialog"
+              style={{ x: "-50%", y: "-50%" }}
+              className={cn(
+                "fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg gap-4 rounded-xl border bg-background p-6 shadow-dialog data-[state=closed]:!pointer-events-none sm:rounded-lg",
+                className
+              )}>
+              {children}
+            </motion.div>
+          </AlertDialogPrimitive.Content>
+        </AlertDialogPortal>
       )}
-      {...props} />
-  </AlertDialogPortal>
-))
+    </AnimatePresence>
+  )
+})
 AlertDialogContent.displayName = AlertDialogPrimitive.Content.displayName
 
 const AlertDialogHeader = ({

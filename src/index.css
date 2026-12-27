@@ -50,6 +50,9 @@
     --chart-3: 37.9% 0.044 225.5;
     --chart-4: 83.4% 0.119 88.1;
     --chart-5: 78.3% 0.126 58.7;
+    --shadow-menu: 0 12px 32px rgb(0 0 0 / 0.14), 0 2px 8px rgb(0 0 0 / 0.06);
+    --shadow-dialog: 0 28px 72px rgb(0 0 0 / 0.26), 0 6px 20px rgb(0 0 0 / 0.1);
+    --shadow-sheet: 0 -32px 96px rgb(0 0 0 / 0.36), 0 -6px 24px rgb(0 0 0 / 0.14);
     --radius: 0.625rem;                     /* 10px buttons + inputs */
     --font-heading: "Expletus Sans", ui-sans-serif, system-ui, sans-serif;
     --font-body: "Sofia Sans", "Expletus Sans", ui-sans-serif, system-ui, sans-serif;
@@ -90,6 +93,9 @@
     --input: 100% 0 0;
     --input-alpha: 0.15;
     --ring: var(--primary-ink);
+    --shadow-menu: 0 12px 32px rgb(0 0 0 / 0.4), 0 2px 8px rgb(0 0 0 / 0.24);
+    --shadow-dialog: 0 28px 72px rgb(0 0 0 / 0.56), 0 6px 20px rgb(0 0 0 / 0.32);
+    --shadow-sheet: 0 -32px 96px rgb(0 0 0 / 0.7), 0 -6px 24px rgb(0 0 0 / 0.4);
     --disabled: 51.2% 0.0078 286.1;
     --switch-off: 35% 0.0069 286;
     --glass-frost: 26.53% 0.0037 286.1 / 0.68;
@@ -483,8 +489,40 @@
   50% { opacity: 1; transform: scale(1); }
 }
 
-/* Let Vaul own transforms so the handle follows the user's finger. */
-[data-vaul-drawer] { animation: none; }
+/* --- Depth behind floating surfaces ---
+   Transitions, not keyframes, so they turn round wherever they are.
+   Menus only dim the page; dialogs and sheets also push it back. */
+#app-shell {
+  box-shadow: 0 0 0 100px transparent;
+  transition: transform 380ms cubic-bezier(0.32, 0.72, 0, 1), border-radius 380ms cubic-bezier(0.32, 0.72, 0, 1),
+    box-shadow 380ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+body:has([data-surface="dialog"]:is([data-state="open"], [data-open])) #app-shell {
+  transform: scale(0.975);
+  border-radius: 1.25rem;
+  box-shadow: 0 0 0 100px rgb(0 0 0 / 0.6);
+}
+body:has([data-surface="sheet"][data-state="open"]) #app-shell {
+  transform: scale(0.94);
+  border-radius: 1.5rem;
+  box-shadow: 0 0 0 100px rgb(0 0 0 / 0.6);
+}
+#app-shell::after,
+[data-surface="sheet"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  border-radius: inherit;
+  background: rgb(0 0 0 / 0.2);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms ease-out;
+}
+/* A menu opened inside a sheet dims that sheet too. */
+body:has(:is([data-glass-popup][data-open], [data-surface="menu"][data-state="open"])) :is(#app-shell, [data-surface="sheet"])::after {
+  opacity: 1;
+}
 .gem-loader-orbit {
   transform-box: view-box;
   transform-origin: 44.5px 46.2px;
@@ -493,7 +531,7 @@
 @keyframes gem-loader-spin { to { transform: rotate(360deg); } }
 
 @media (prefers-reduced-motion: reduce) {
-  *:not([data-vaul-drawer]):not([data-vaul-overlay]),
+  *,
   *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;

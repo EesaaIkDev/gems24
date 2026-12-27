@@ -64,7 +64,7 @@ export type GlassDialogTriggerProps = {
 export type GlassDialogContentProps = {
   children?: ReactNode
   className?: string
-  /** How dark the page goes behind the dialog, 0–1 (default 0.3). `0` leaves it as it is, and so does `modal={false}`. */
+  /** How dark the page goes behind the dialog, 0–1 (default 0.45). `0` leaves it as it is, and so does `modal={false}`. */
   dim?: number
   /** The pane's glass: how much tint covers the page (0–1, default 0.6: white on a light page, black on a dark one). */
   tint?: number
@@ -84,7 +84,7 @@ export type GlassDialogCloseProps = {
   className?: string
 } & Omit<ComponentProps<typeof DialogClose>, 'className' | 'render'>
 
-const DIM = 0.3
+const DIM = 0.45
 /**
  * The pane's own glass, tuned over a page of text, and the glass of every surface that opens
  * over the page (GlassPopup's surfaces have the same values): Card's saturation with a 60% tint
@@ -192,6 +192,7 @@ export function GlassDialogContent({ children, className = '', dim = DIM, tint =
       )}
       <DialogContent
         data-glass-skip=""
+        data-surface={modal !== false && !inline ? 'dialog' : undefined}
         inline={inline}
         onKeyDown={(event) => {
           // Command-Period cancels, as it does an alert on Apple platforms: it is Escape.
@@ -212,7 +213,7 @@ export function GlassDialogContent({ children, className = '', dim = DIM, tint =
         {...rest}
       >
         {/* A deeper shadow than a card's, under it: the pane stands off the page. */}
-        <span aria-hidden className="pointer-events-none absolute inset-0 -z-[3] rounded-[inherit] shadow-[0_28px_70px_rgb(0_0_0/0.16)]" />
+        <span aria-hidden className="pointer-events-none absolute inset-0 -z-[3] rounded-[inherit] shadow-dialog" />
         {children}
       </DialogContent>
     </>

@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Drawer } from "vaul";
+import * as Dialog from "@radix-ui/react-dialog";
+import SheetSurface from "@/components/ui/sheet-surface";
+import { SheetGrip, SheetHandle } from "@/components/ui/sheet-grip";
 import { Gem, Search } from "@/components/icons/IconMap";
 import { GlassButton } from "@/components/liquid-glass/glass-button";
 import AccountTypeCard from "@/components/auth/AccountTypeCard";
@@ -36,20 +38,22 @@ export default function AuthGateSheet() {
   const links = authLinks(gate?.returnTo || "/");
 
   return (
-    <Drawer.Root open={!!gate} onOpenChange={(o) => !o && close()}>
-      <Drawer.Portal>
-        <Drawer.Overlay className="fixed inset-0 z-[60] bg-black/40" />
-        <Drawer.Content
-          className="fixed inset-x-0 bottom-0 z-[60] mx-auto flex max-h-[92dvh] max-w-lg flex-col rounded-t-3xl border-t border-border bg-background outline-none dark:bg-popover"
-          style={{ paddingBottom: "calc(var(--safe-bottom) + 0.75rem)" }}
-        >
-          <div aria-hidden="true" className="mx-auto mt-3 h-1 w-10 shrink-0 rounded-full bg-foreground/15" />
-          <div className="app-scroll px-5 pt-5">
-            <img src={LOGO_URL} alt="" className="h-11 w-11" />
-            <Drawer.Title className="mt-4 font-heading text-[22px] font-bold leading-tight tracking-tight">
+    <SheetSurface
+      open={!!gate}
+      onOpenChange={(o) => !o && close()}
+      overlayClassName="z-[60]"
+      className="z-[60] mx-auto max-h-[92dvh] max-w-lg rounded-t-3xl"
+      paddingBottom="var(--safe-bottom) + 0.75rem"
+    >
+          <SheetGrip className="shrink-0 px-5">
+            <SheetHandle />
+            <img src={LOGO_URL} alt="" draggable={false} className="mt-1 h-11 w-11" />
+            <Dialog.Title className="mt-4 font-heading text-[22px] font-bold leading-tight tracking-tight">
               {copy.title}
-            </Drawer.Title>
-            <Drawer.Description className="mt-1.5 text-sm text-muted-foreground">{copy.body}</Drawer.Description>
+            </Dialog.Title>
+            <Dialog.Description className="mt-1.5 text-sm text-muted-foreground">{copy.body}</Dialog.Description>
+          </SheetGrip>
+          <div className="app-scroll px-5">
 
             <GlassButton asChild material="tinted" size="lg" className="mt-5 w-full bg-primary text-white">
               <Link to={links.signIn} onClick={close}>Sign in</Link>
@@ -91,8 +95,6 @@ export default function AuthGateSheet() {
               Continue browsing as a guest
             </button>
           </div>
-        </Drawer.Content>
-      </Drawer.Portal>
-    </Drawer.Root>
+    </SheetSurface>
   );
 }
