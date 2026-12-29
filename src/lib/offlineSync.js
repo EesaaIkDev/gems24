@@ -162,7 +162,7 @@ function waitForJob(jobId) {
 
 /** The queue is stuck for now: tell whoever is waiting, and keep trying. */
 function pauseQueue() {
-  const error = new Error("No connection to Gems24 right now. It's saved on this phone and will go out by itself once you're back online.");
+  const error = new Error("This couldn't go out just yet. It's saved on this phone and will be sent by itself as soon as possible.");
   for (const jobId of [...jobWaiters.keys()]) settleJob(jobId, null, error);
   clearTimeout(retryTimer);
   retryTimer = setTimeout(flushOutbox, RETRY_MS);

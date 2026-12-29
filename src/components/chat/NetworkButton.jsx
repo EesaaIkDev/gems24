@@ -11,6 +11,7 @@ import {
   networkWith,
 } from "@/lib/network";
 import { haptic } from "@/lib/despia";
+import { toast } from "@/components/ui/use-toast";
 import { useAuth } from "@/lib/AuthContext";
 import { openAuthGate } from "@/lib/authGate";
 
@@ -29,7 +30,7 @@ export default function NetworkButton({ viewerId, other, connection, context, cl
 
   useEffect(() => {
     if (connection !== undefined) setConn(connection);
-    else if (viewerId && other?.id) getConnection(viewerId, other.id).then(setConn);
+    else if (viewerId && other?.id) getConnection(viewerId, other.id).then(setConn).catch(() => {});
   }, [connection, viewerId, other?.id]);
 
   // Guests see the button; tapping it opens the sign-in sheet.
@@ -52,6 +53,7 @@ export default function NetworkButton({ viewerId, other, connection, context, cl
       const conversation = await findOrCreateConversation(other.id, context);
       navigate(`/messages/${conversation.id}`);
     } catch {
+      toast({ title: "Couldn't open the chat", description: "Check your connection and try again.", variant: "destructive" });
       setBusy(false);
     }
   };
@@ -64,8 +66,11 @@ export default function NetworkButton({ viewerId, other, connection, context, cl
     if (theirTurn) return;
     if (myTurn) return navigate("/messages");
     setBusy(true);
-    const created = await networkWith(viewerId, other);
-    setConn(created);
+    try {
+      setConn(await networkWith(viewerId, other));
+    } catch {
+      toast({ title: "Couldn't send your request", description: "Check your connection and try again.", variant: "destructive" });
+    }
     setBusy(false);
   };
 

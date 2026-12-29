@@ -24,10 +24,12 @@ export async function applyTierGrant(
   const isUpgrade = hadPlan && tierRank(tier) > tierRank(current);
   // The same purchase can reach us twice (the direct check, then the webhook);
   // a first purchase of the grade already held is not another renewal.
-  const alreadyApplied = opts.eventType === 'INITIAL_PURCHASE' && tier === current;
+  // Neither is a renewal that is delivered again for the period already on file.
+  const renewsAt = toIso(opts.expirationAtMs);
+  const samePeriod = !!renewsAt && Date.parse(renewsAt) === Date.parse(row.plan_renews_at || '');
+  const alreadyApplied = tier === current && (opts.eventType === 'INITIAL_PURCHASE' || samePeriod);
   let listingsGranted = 0;
   const update: Record<string, unknown> = { subscription_tier: tier };
-  const renewsAt = toIso(opts.expirationAtMs);
   if (renewsAt) update.plan_renews_at = renewsAt;
   // The month clock starts with a fresh subscription and keeps running through
   // upgrades and renewals. Subscribers from before the 3-month cycle have no
