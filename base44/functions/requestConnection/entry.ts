@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
-import { blockedBetween, connectionBetween, sessionTrader } from '../../shared/traders.ts';
+import { blockedBetween, connectionBetween, keepOldest, sessionTrader } from '../../shared/traders.ts';
 
 /**
  * Sends a network request from the caller to another trader. Connections can
@@ -34,6 +34,12 @@ export default async function (req: Request): Promise<Response> {
       recipient_user_id: other.created_by_id || '',
       status: 'pending',
     });
+    const sent = await base44.asServiceRole.entities.Connection.filter({ requester_id: trader.id, recipient_id: otherId });
+    const kept = keepOldest(sent, connection);
+    if (kept.id !== connection.id) {
+      await base44.asServiceRole.entities.Connection.delete(connection.id);
+      return Response.json({ connection: kept });
+    }
     return Response.json({ connection });
   } catch (error: any) {
     console.error('requestConnection failed', error);

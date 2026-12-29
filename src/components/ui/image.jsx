@@ -2,8 +2,10 @@ import * as React from "react"
 import { useSize } from "@/hooks/use-size"
 import { cn } from "@/lib/utils"
 
-const FALLBACK_IMAGE_URL =
-  "https://static.wixstatic.com/media/12d367_4f26ccd17f8f4e3a8958306ea08c2332~mv2.png"
+// Built in, so it still shows when nothing can be downloaded.
+const FALLBACK_IMAGE_URL = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><rect width="400" height="400" fill="#8a9490" fill-opacity=".16"/><path d="M160 160h80l28 34-68 66-68-66zM132 194h136M160 160l40 34 40-34M176 194l24 66 24-66" fill="none" stroke="#8a9490" stroke-width="6" stroke-linejoin="round"/></svg>'
+)}`
 
 // Wix Media Platform hosts whose images support /v1/ transform URLs
 // (resize, focal-point crop, and format conversion via the OUTPUT FILENAME
@@ -191,6 +193,15 @@ const Image = React.forwardRef(
     React.useEffect(() => {
       setImgSrc(src)
     }, [src])
+
+    // A photo lost to a dropped connection comes back with it.
+    const broken = !!src && imgSrc === FALLBACK_IMAGE_URL
+    React.useEffect(() => {
+      if (!broken) return
+      const retry = () => setImgSrc(src)
+      window.addEventListener("online", retry)
+      return () => window.removeEventListener("online", retry)
+    }, [broken, src])
 
     const imageProps = {
       ...props,

@@ -12,6 +12,7 @@ import usePullToRefresh from "@/hooks/usePullToRefresh";
 import PullIndicator from "./PullIndicator";
 import { queryClientInstance } from "@/lib/query-client";
 import AppLockGate from "@/components/native/AppLockGate";
+import ErrorBoundary from "@/components/common/ErrorBoundary";
 import OfflineBanner from "@/components/common/OfflineBanner";
 import AuthGateSheet from "@/components/auth/AuthGateSheet";
 import { setSyncErrorHandler } from "@/lib/offlineSync";
@@ -104,7 +105,7 @@ export default function AppLayout() {
         >
           <main className="mx-auto max-w-6xl">
             {/* No route animation: exiting pages were left mounted and pushed new pages off-screen. */}
-            {outlet}
+            <ErrorBoundary resetKey={pathname}>{outlet}</ErrorBoundary>
           </main>
         </div>
 

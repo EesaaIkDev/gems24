@@ -213,6 +213,17 @@ export async function callerTrader(base44: any, email: string) {
   return rows?.[0] ?? null;
 }
 
+/**
+ * Two identical requests can both create a row. Every caller keeps the same
+ * one, the oldest, and removes its own if it isn't that one.
+ */
+export function keepOldest(rows: any[], mine: any) {
+  const [oldest] = [...rows, mine].sort(
+    (x, y) => String(x.created_date).localeCompare(String(y.created_date)) || String(x.id).localeCompare(String(y.id))
+  );
+  return oldest;
+}
+
 /** Referrals used inside the trader's current 12-month window. */
 export function referralsUsedThisYear(trader: any) {
   const start = trader?.referral_year_start ? new Date(trader.referral_year_start).getTime() : 0;

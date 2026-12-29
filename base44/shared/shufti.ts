@@ -86,6 +86,7 @@ async function call(path: string, body: unknown) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: auth() },
     body: JSON.stringify(body),
+    signal: AbortSignal.timeout(20000),
   });
   const raw = await res.text();
   if (!(await validSignature(raw, res.headers.get('signature')))) {

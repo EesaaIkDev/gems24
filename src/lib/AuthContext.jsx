@@ -18,6 +18,20 @@ export const AuthProvider = ({ children }) => {
     checkAppState();
   }, []);
 
+  // Opened on a bad connection: sign back in quietly once the server answers.
+  const waiting = isLoadingAuth || isLoadingPublicSettings || authError?.type === 'auth_required';
+  useEffect(() => {
+    if (!appParams.token || isAuthenticated || waiting) return;
+    const restore = () =>
+      base44.auth.me().then((me) => {
+        setUser(me);
+        setIsAuthenticated(true);
+      }).catch(() => {});
+    restore();
+    window.addEventListener('online', restore);
+    return () => window.removeEventListener('online', restore);
+  }, [isAuthenticated, waiting]);
+
   const checkAppState = async () => {
     try {
       setIsLoadingPublicSettings(true);
@@ -33,6 +47,7 @@ export const AuthProvider = ({ children }) => {
         token: appParams.token, // Include token if available
         interceptResponses: true
       });
+      appClient.defaults.timeout = 10000;
       
       try {
         const publicSettings = await appClient.get(`/prod/public-settings/by-id/${appParams.appId}`);
@@ -106,6 +121,9 @@ export const AuthProvider = ({ children }) => {
       
       // If user auth fails, it might be an expired token
       if (error.status === 401 || error.status === 403) {
+        // A dead token left behind would send the login page back to itself.
+        localStorage.removeItem('base44_access_token');
+        localStorage.removeItem('token');
         setAuthError({
           type: 'auth_required',
           message: 'Authentication required'

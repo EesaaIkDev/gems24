@@ -46,8 +46,17 @@ export default function ListingDetail() {
   }, [id]);
 
   if (loading) return <Spinner />;
+  if (error && !(error.status >= 400 && error.status < 429))
+    return <LoadError title="Couldn't load this listing" onRetry={reload} />;
   if (error || !data?.listing)
-    return <LoadError title="Listing unavailable" description="This stone may have been removed." onRetry={reload} />;
+    return (
+      <LoadError
+        title="This listing is no longer available"
+        description="The trader may have sold or removed this stone."
+        to="/gemstones"
+        cta="Browse gemstones"
+      />
+    );
 
   const { listing, owner } = data;
 

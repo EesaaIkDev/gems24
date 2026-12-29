@@ -2,7 +2,8 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import { useNavigate } from "react-router-dom";
 import useCurrentTrader from "@/hooks/useCurrentTrader";
 import { haptic, isNative } from "@/lib/despia";
-import { getActiveEntitlements, launchPaywall, restartOnPlan, syncPurchase } from "@/lib/revenuecat";
+import { clearCheckout, getActiveEntitlements, hasOpenCheckout, launchPaywall, restartOnPlan, syncPurchase } from "@/lib/revenuecat";
+import { toast } from "@/components/ui/use-toast";
 import { tierRank } from "@/lib/gems";
 
 /**
@@ -61,12 +62,43 @@ export function GoldMembershipProvider({ children }) {
       window.dispatchEvent(new CustomEvent(PURCHASE_EVENT, { detail: event }));
       refresh();
       // Confirm with the store straight away, then restart the app on the new grade.
-      syncPurchase(6).then((tier) => tier && restartOnPlan(tier));
+      syncPurchase(6).then((tier) => {
+        if (tier) return restartOnPlan(tier);
+        toast({
+          title: "Your payment is safe",
+          description: "If your new plan isn't showing yet, it will switch on by itself once we can confirm it.",
+        });
+      });
     };
     return () => {
       window.onRevenueCatPurchase = undefined;
     };
   }, [refresh]);
+
+  // Signal lost around checkout: confirm the payment on the next launch,
+  // return to the app or reconnect.
+  useEffect(() => {
+    if (!isNative || !trader?.id) return;
+    const confirm = () => {
+      if (document.visibilityState !== "visible" || !hasOpenCheckout(trader.id)) return;
+      syncPurchase().then((tier) => tier && restartOnPlan(tier));
+    };
+    confirm();
+    window.addEventListener("online", confirm);
+    document.addEventListener("visibilitychange", confirm);
+    return () => {
+      window.removeEventListener("online", confirm);
+      document.removeEventListener("visibilitychange", confirm);
+    };
+  }, [trader?.id]);
+
+  // The store's own notice got there first: the plan is up, nothing left to confirm.
+  const lastTier = useRef(null);
+  useEffect(() => {
+    if (!trader) return;
+    if (lastTier.current !== null && tierRank(trader.subscription_tier) > tierRank(lastTier.current)) clearCheckout();
+    lastTier.current = trader.subscription_tier || "none";
+  }, [trader]);
 
   const upgradeToGold = useCallback(() => {
     haptic("heavy");

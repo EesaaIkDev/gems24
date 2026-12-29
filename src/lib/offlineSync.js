@@ -50,9 +50,10 @@ const tempId = () => `local-${Date.now()}-${Math.random().toString(36).slice(2, 
 
 export async function createRecord(entity, data) {
   const localId = tempId();
-  const row = { ...data, id: localId, _localId: localId, _pending: true, updated_date: new Date().toISOString() };
+  const payload = entity === "Listing" ? { publish_key: localId, ...data } : data;
+  const row = { ...payload, id: localId, _localId: localId, _pending: true, updated_date: new Date().toISOString() };
   await putRow(entity, row);
-  await addJob({ op: "create", entity, localId, data: strip(data) });
+  await addJob({ op: "create", entity, localId, data: strip(payload) });
   await refreshPending();
   flushOutbox();
   return row;
@@ -117,10 +118,21 @@ export async function deleteRecord(entity, id) {
   flushOutbox();
 }
 
+// An expired login, a timeout or a rate limit passes: those changes stay queued.
+const TEMPORARY = [401, 408, 429];
+const RETRY_MS = 30_000;
+let retryTimer = null;
+
 const isClientError = (e) => {
   const status = e?.status || e?.response?.status || e?.statusCode;
-  return typeof status === "number" && status >= 400 && status < 500;
+  return typeof status === "number" && status >= 400 && status < 500 && !TEMPORARY.includes(status);
 };
+
+/** The row an earlier attempt already saved when only its answer got lost. */
+async function alreadyCreated(api, data) {
+  if (!data?.publish_key) return null;
+  return (await api.filter({ publish_key: data.publish_key, trader_id: data.trader_id }))[0] || null;
+}
 
 async function revert(job) {
   if (job.op === "create") await removeRow(job.entity, job.localId);
@@ -143,7 +155,17 @@ function settleJob(jobId, value, error) {
 }
 
 function waitForJob(jobId) {
-  return new Promise((resolve, reject) => jobWaiters.set(jobId, { resolve, reject }));
+  const settled = new Promise((resolve, reject) => jobWaiters.set(jobId, { resolve, reject }));
+  flushOutbox();
+  return settled;
+}
+
+/** The queue is stuck for now: tell whoever is waiting, and keep trying. */
+function pauseQueue() {
+  const error = new Error("No connection to Gems24 right now. It's saved on this phone and will go out by itself once you're back online.");
+  for (const jobId of [...jobWaiters.keys()]) settleJob(jobId, null, error);
+  clearTimeout(retryTimer);
+  retryTimer = setTimeout(flushOutbox, RETRY_MS);
 }
 
 export async function flushOutbox() {
@@ -151,13 +173,16 @@ export async function flushOutbox() {
     flushQueued = true;
     return;
   }
-  if (!navigator.onLine) return;
+  if (!navigator.onLine) return pauseQueue();
   flushing = true;
   try {
     // Drain until the outbox is empty or a write stops on the network. A slow
     // create must not hold back queued updates/deletes behind it.
     for (;;) {
-      if (!navigator.onLine) break;
+      if (!navigator.onLine) {
+        pauseQueue();
+        break;
+      }
       const jobs = await getJobs();
       if (!jobs.length) break;
       let blocked = false;
@@ -172,7 +197,7 @@ export async function flushOutbox() {
         try {
           let resolved = null;
           if (job.op === "create") {
-            const saved = await api.create(serverSafe(job.entity, job.data));
+            const saved = (await alreadyCreated(api, job.data)) || (await api.create(serverSafe(job.entity, job.data)));
             // Temp row goes away so the record can never show up twice.
             await removeRow(job.entity, job.localId);
             if (saved?.id) await putRow(job.entity, saved);
@@ -200,7 +225,11 @@ export async function flushOutbox() {
           break; // network or server issue — keep the rest of the queue intact
         }
       }
-      if (blocked) break;
+      if (blocked) {
+        pauseQueue();
+        flushQueued = false;
+        break;
+      }
     }
   } finally {
     flushing = false;

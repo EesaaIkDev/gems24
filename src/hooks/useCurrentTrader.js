@@ -1,28 +1,27 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
+import { appParams } from "@/lib/app-params";
 import { getMeta, setMeta, getRows, putRow } from "@/lib/localdb";
 
 const QUERY_KEY = ["current-trader"];
 
 /** One network round-trip shared by every useCurrentTrader() call site. */
 async function fetchIdentity() {
-  let me = null;
-  try {
-    me = await base44.auth.me();
-  } catch {
-    me = null;
+  // Only a real "not signed in" answer means guest. An outage, or a login that
+  // expired mid-session, fails instead, so the last known identity stays.
+  const me = await base44.auth.me().catch((e) => {
+    if (e.status === 401 && !appParams.token) return null;
+    throw e;
+  });
+  if (!me) {
+    setMeta("user", null);
+    return { user: null, trader: null };
   }
-  if (!me) return { user: null, trader: null };
   setMeta("user", me);
-  let trader = null;
-  try {
-    const rows = await base44.entities.Trader.filter({ user_email: me.email });
-    trader = rows[0] || null;
-    if (trader) putRow("Trader", trader);
-  } catch {
-    /* keep whatever the cache gave us */
-  }
+  const rows = await base44.entities.Trader.filter({ user_email: me.email });
+  const trader = rows[0] || null;
+  if (trader) putRow("Trader", trader);
   return { user: me, trader };
 }
 
@@ -79,5 +78,5 @@ export default function useCurrentTrader() {
   // otherwise loading lasts until the first server answer (or failure).
   const loading = query.isPending && !(localTried && local.user && local.trader);
 
-  return { user, trader, loading, synced: !query.isPending, reload };
+  return { user, trader, loading, synced: !query.isPending, failed: query.isError && !resolved, reload };
 }

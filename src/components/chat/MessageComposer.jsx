@@ -17,6 +17,12 @@ export default function MessageComposer({ onSend, canAttach = false }) {
   const [error, setError] = useState("");
   const ref = useRef(null);
   useErrorHaptic(error);
+  // Resending the same content reuses its key, so the server never posts it twice.
+  const attempt = useRef(null);
+  const keyFor = (content) => {
+    if (attempt.current?.content !== content) attempt.current = { content, key: crypto.randomUUID() };
+    return attempt.current.key;
+  };
 
   const submit = async (e) => {
     e?.preventDefault();
@@ -26,7 +32,8 @@ export default function MessageComposer({ onSend, canAttach = false }) {
     setBusy(true);
     setError("");
     try {
-      await onSend(value);
+      await onSend(value, undefined, keyFor(value));
+      attempt.current = null;
       setText("");
     } catch {
       setError("Message couldn't be sent. Please try again.");
@@ -41,7 +48,8 @@ export default function MessageComposer({ onSend, canAttach = false }) {
     setError("");
     try {
       const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
-      await onSend("", file_uri);
+      await onSend("", file_uri, keyFor(`photo:${file.name}:${file.size}:${file.lastModified}`));
+      attempt.current = null;
     } catch {
       setError("Photo couldn't be sent. Please try again.");
     } finally {

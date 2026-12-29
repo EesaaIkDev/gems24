@@ -60,12 +60,21 @@ export default function TraderProfile() {
   }, [id]);
 
   useEffect(() => {
-    if (viewer?.id && !isSelf) loadConnection(viewer.id);
+    if (viewer?.id && !isSelf) loadConnection(viewer.id).catch(() => {});
   }, [viewer?.id, id]);
 
   if (loading) return <Spinner />;
+  if (error && !(error.status >= 400 && error.status < 429))
+    return <LoadError title="Couldn't load this profile" onRetry={reload} />;
   if (error || !data?.trader)
-    return <LoadError title="Profile unavailable" description="This trader may no longer be listed." onRetry={reload} />;
+    return (
+      <LoadError
+        title="This profile is no longer available"
+        description="The trader may have closed their account."
+        to="/gemstones"
+        cta="Browse gemstones"
+      />
+    );
 
   const { trader, listings } = data;
   const connected = connection?.status === "accepted";

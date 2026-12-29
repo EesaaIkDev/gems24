@@ -23,6 +23,17 @@
         }
       }
     },
+    "client_key": {
+      "type": "string",
+      "description": "Key the app reuses when it resends the same message, so it is only posted once. Set only by sendChatMessage.",
+      "rls": {
+        "write": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
+    },
     "sender_user_id": {
       "type": "string",
       "description": "App user id of the sender. Set only by sendChatMessage.",

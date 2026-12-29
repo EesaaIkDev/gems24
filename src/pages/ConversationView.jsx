@@ -5,6 +5,8 @@ import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
 import { ArrowLeft, User } from "@/components/icons/IconMap";
 import Spinner from "@/components/common/Spinner";
+import LoadError from "@/components/common/LoadError";
+import SignInPrompt from "@/components/common/SignInPrompt";
 import VerifiedBadge from "@/components/common/VerifiedBadge";
 import MessageBubble from "@/components/chat/MessageBubble";
 import MessageComposer from "@/components/chat/MessageComposer";
@@ -33,6 +35,8 @@ export default function ConversationView() {
   const [earlierCursor, setEarlierCursor] = useState(null);
   const [loadingEarlier, setLoadingEarlier] = useState(false);
   const [networked, setNetworked] = useState(true);
+  const [loadFailure, setLoadFailure] = useState(null);
+  const [attempt, setAttempt] = useState(0);
   const keyboardInset = useKeyboardInset();
   const bottomRef = useRef(null);
   const listRef = useRef(null);
@@ -85,11 +89,33 @@ export default function ConversationView() {
       setOther(profile && { ...profile, active_at: extra?.active_at || null });
       setNetworked(canMessage(connection));
     };
-    load();
+    const start = () => {
+      setLoadFailure(null);
+      load().catch((e) => !cancelled && setLoadFailure(e.status >= 400 && e.status < 429 ? "gone" : "offline"));
+    };
+    start();
+    // Back on a connection (or a new one): also fetch what arrived in between.
+    const catchUp = () => {
+      start();
+      loadMessagePage(id)
+        .then(({ items, cursor }) => {
+          if (cancelled) return;
+          setMessages((list) => {
+            if (!list.length) setEarlierCursor(cursor);
+            return upsertMessages(list, items);
+          });
+        })
+        .catch(() => {});
+    };
+    const onVisible = () => document.visibilityState === "visible" && catchUp();
+    window.addEventListener("online", catchUp);
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       cancelled = true;
+      window.removeEventListener("online", catchUp);
+      document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [id, trader?.id]);
+  }, [id, trader?.id, attempt]);
 
   // Latest page once, then apply realtime events for this chat in place —
   // never refetch the whole history on every event.
@@ -208,10 +234,23 @@ export default function ConversationView() {
     if (el && latestId) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, [latestId]);
 
-  if (loading || !conversation || !trader) return <Spinner />;
+  if (loading) return <Spinner />;
+  if (!trader) return <SignInPrompt title="Log in to open this chat" />;
+  if (!conversation && loadFailure === "gone")
+    return (
+      <LoadError
+        title="This chat is no longer available"
+        description="It may have been deleted."
+        to="/messages"
+        cta="Back to chats"
+      />
+    );
+  if (!conversation && loadFailure)
+    return <LoadError title="Couldn't load this chat" onRetry={() => setAttempt((n) => n + 1)} />;
+  if (!conversation) return <Spinner />;
 
-  const send = async (text, imageUri) => {
-    const sent = await sendMessage(conversation, text, imageUri);
+  const send = async (text, imageUri, key) => {
+    const sent = await sendMessage(conversation, text, imageUri, key);
     if (sent?.message) setMessages((list) => upsertMessages(list, [sent.message]));
     if (sent?.conversation) setConversation((prev) => ({
       ...sent.conversation,

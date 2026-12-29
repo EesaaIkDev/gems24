@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import Spinner from "@/components/common/Spinner";
+import LoadError from "@/components/common/LoadError";
 import ConversationListSkeleton from "@/components/chat/ConversationListSkeleton";
 import EmptyState from "@/components/common/EmptyState";
 import SignInPrompt from "@/components/common/SignInPrompt";
@@ -18,6 +19,8 @@ export default function Messages() {
   const [rows, setRows] = useState(null);
   const [people, setPeople] = useState({});
   const [requests, setRequests] = useState([]);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const delivered = useRef(new Set());
 
   const loadRequests = useCallback(async () => {
@@ -33,8 +36,10 @@ export default function Messages() {
     if (!trader?.id) return;
     let cancelled = false;
     const load = async () => {
-      const conversations = await listConversations(trader.id).catch(() => []);
+      const conversations = await listConversations(trader.id).catch(() => null);
       if (cancelled) return;
+      setFailed(!conversations);
+      if (!conversations) return;
       setRows(conversations);
       for (const c of conversations) {
         if (c.last_sender_id === trader.id || !c.last_message_id || delivered.current.has(c.last_message_id)) continue;
@@ -44,14 +49,19 @@ export default function Messages() {
       const ids = [...new Set(conversations.map((c) => otherIdOf(c, trader.id)))];
       if (!cancelled) setPeople(await getTradersByIds(ids));
     };
-    load();
-    loadRequests();
+    const loadAll = () => {
+      load();
+      loadRequests().catch(() => {});
+    };
+    loadAll();
+    window.addEventListener("online", loadAll);
     const unsubscribe = base44.entities.Conversation.subscribe(load);
     return () => {
       cancelled = true;
+      window.removeEventListener("online", loadAll);
       unsubscribe();
     };
-  }, [trader?.id, loadRequests]);
+  }, [trader?.id, loadRequests, attempt]);
 
   const respond = async (connection, status) => {
     await respondToRequest(connection.id, status);
@@ -69,6 +79,7 @@ export default function Messages() {
         to="/onboarding"
       />
     );
+  if (rows === null && failed) return <LoadError title="Couldn't load your chats" onRetry={() => setAttempt((n) => n + 1)} />;
   if (rows === null) return <ConversationListSkeleton />;
 
   return (

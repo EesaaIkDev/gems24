@@ -6,6 +6,7 @@ export async function sendPushNotification(targetUserId, title, message, extraDa
   if (!targetUserId) return { skipped: "no target" };
   const res = await fetch("https://api.onesignal.com/notifications", {
     method: "POST",
+    signal: AbortSignal.timeout(10000),
     headers: {
       "Content-Type": "application/json",
       Authorization: `Key ${secrets.get("ONESIGNAL_REST_API_KEY")}`,

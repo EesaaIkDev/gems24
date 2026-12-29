@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
-import { blockedBetween, connectionBetween, sessionTrader } from '../../shared/traders.ts';
+import { blockedBetween, connectionBetween, keepOldest, sessionTrader } from '../../shared/traders.ts';
 
 const MAX_LENGTH = 4000;
 
@@ -16,7 +16,7 @@ export default async function (req: Request): Promise<Response> {
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
     if (!trader) return Response.json({ error: 'No profile found' }, { status: 404 });
 
-    const { conversation_id, text, image_uri } = await req.json().catch(() => ({}));
+    const { conversation_id, text, image_uri, client_key } = await req.json().catch(() => ({}));
     const body = String(text || '').trim().slice(0, MAX_LENGTH);
     const image = typeof image_uri === 'string' ? image_uri.slice(0, 1000) : '';
     if (image && trader.account_type === 'buyer') {
@@ -40,7 +40,14 @@ export default async function (req: Request): Promise<Response> {
       return Response.json({ error: 'Messaging needs an accepted connection.' }, { status: 403 });
     }
 
+    // The app resends with the same key when an answer got lost on the way.
+    const key = typeof client_key === 'string' ? client_key.slice(0, 64) : '';
+    const sameSend = { conversation_id: c.id, sender_id: trader.id, client_key: key };
+    const earlier = key ? (await base44.asServiceRole.entities.Message.filter(sameSend))?.[0] : null;
+    if (earlier) return Response.json({ message: earlier, conversation: c });
+
     const message = await base44.asServiceRole.entities.Message.create({
+      ...(key ? { client_key: key } : {}),
       conversation_id: c.id,
       sender_id: trader.id,
       sender_user_id: user.id,
@@ -48,6 +55,13 @@ export default async function (req: Request): Promise<Response> {
       ...(image ? { image_uri: image } : {}),
       recipient_user_id: isA ? c.participant_b_user_id : c.participant_a_user_id,
     });
+    if (key) {
+      const kept = keepOldest(await base44.asServiceRole.entities.Message.filter(sameSend), message);
+      if (kept.id !== message.id) {
+        await base44.asServiceRole.entities.Message.delete(message.id);
+        return Response.json({ message: kept, conversation: c });
+      }
+    }
     const conversation = await base44.asServiceRole.entities.Conversation.update(c.id, {
       last_message: body || 'Photo',
       last_message_at: message.created_date,

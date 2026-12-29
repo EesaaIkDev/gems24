@@ -43,6 +43,8 @@ import PushInit from '@/components/native/PushInit';
 import { GoldMembershipProvider } from '@/lib/GoldMembership';
 import { hasSeenIntro } from '@/lib/firstRun';
 import Spinner from '@/components/common/Spinner';
+import ErrorBoundary from '@/components/common/ErrorBoundary';
+import SessionNotice from '@/components/auth/SessionNotice';
 
 // Paths reachable before the first-run intro: auth flows, legal/support pages
 // and standalone screens must never be gated behind it.
@@ -146,7 +148,10 @@ function App() {
           <RouteSeo />
           <PushInit />
           <GoldMembershipProvider>
-            <AuthenticatedApp />
+            <ErrorBoundary>
+              <AuthenticatedApp />
+            </ErrorBoundary>
+            <SessionNotice />
           </GoldMembershipProvider>
         </Router>
         <GlassToaster title="Notifications" />

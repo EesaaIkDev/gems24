@@ -124,7 +124,7 @@ export default function usePagedListings({ query, sort = "-placement", pageSize 
     } catch {
       if (n !== request.current) return;
       const cached = await fromCache();
-      setState((prev) => ({ items: prev.items ?? cached, cursor: null, error: !prev.items && !cached.length }));
+      setState((prev) => ({ items: prev.items ?? cached, cursor: null, failed: true, error: !prev.items?.length && !cached.length }));
     }
   }, [key, enabled, rotate, fromCache]);
 
@@ -143,6 +143,12 @@ export default function usePagedListings({ query, sort = "-placement", pageSize 
       window.removeEventListener("app:refresh", refresh);
     };
   }, [refresh, fromCache]);
+
+  useEffect(() => {
+    if (!state.failed) return;
+    window.addEventListener("online", refresh);
+    return () => window.removeEventListener("online", refresh);
+  }, [state.failed, refresh]);
 
   const loadMore = useCallback(async () => {
     if (!(state.cursor || state.rest) || loadingMore) return;

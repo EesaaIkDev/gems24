@@ -4,6 +4,8 @@ import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { LOGO_URL } from "@/lib/gems";
 import { useAuth } from "@/lib/AuthContext";
+import useCurrentTrader from "@/hooks/useCurrentTrader";
+import LoadError from "@/components/common/LoadError";
 import { ArrowLeft } from "@/components/icons/IconMap";
 
 export default function SignInPrompt({ title, description, cta = "Log in", to, showLogin = true, onBack }) {
@@ -12,6 +14,10 @@ export default function SignInPrompt({ title, description, cta = "Log in", to, s
   const back = pathname + search;
   const guest = !isAuthenticated;
   const enc = encodeURIComponent(back);
+  const { failed, reload } = useCurrentTrader();
+
+  // We couldn't ask who this is, so don't claim they're signed out.
+  if (failed) return <LoadError title="Can't reach Gems24" onRetry={reload} />;
 
   return (
     <div className="relative flex flex-col items-center justify-center text-center px-6 py-20">

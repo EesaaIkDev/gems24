@@ -41,5 +41,11 @@ export default function useOfflineEntity(entity, fetcher, deps = []) {
     };
   }, [entity, refresh]);
 
+  useEffect(() => {
+    if (!stale) return;
+    window.addEventListener("online", refresh);
+    return () => window.removeEventListener("online", refresh);
+  }, [stale, refresh]);
+
   return { rows, syncing, stale, refresh };
 }

@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import { RotateCcw } from "@/components/icons/IconMap";
 import { Button } from "@/components/ui/button";
 
@@ -6,6 +7,8 @@ export default function LoadError({
   title = "Couldn't load this",
   description = "Check your connection and try again.",
   onRetry = null,
+  to = null,
+  cta = "",
 }) {
   return (
     <div className="flex flex-col items-center justify-center px-8 py-20 text-center">
@@ -17,6 +20,11 @@ export default function LoadError({
       {onRetry && (
         <Button className="mt-5 h-11 px-6" onClick={onRetry}>
           Try again
+        </Button>
+      )}
+      {to && (
+        <Button asChild className="mt-5 h-11 px-6">
+          <Link to={to}>{cta}</Link>
         </Button>
       )}
     </div>

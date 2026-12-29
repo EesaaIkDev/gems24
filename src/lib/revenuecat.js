@@ -11,9 +11,25 @@ import { TIER_ORDER, tierRank } from "@/lib/gems";
  */
 const OFFERING = "default";
 
+/* A checkout is remembered on the phone until its plan shows up, so a payment
+   made just before the signal drops is picked up later. */
+const CHECKOUT_KEY = "gems24_open_checkout";
+const CHECKOUT_TTL = 3 * 24 * 60 * 60 * 1000;
+
+const rememberCheckout = (traderId) =>
+  localStorage.setItem(CHECKOUT_KEY, JSON.stringify({ traderId, at: Date.now() }));
+
+export const clearCheckout = () => localStorage.removeItem(CHECKOUT_KEY);
+
+export function hasOpenCheckout(traderId) {
+  const open = JSON.parse(localStorage.getItem(CHECKOUT_KEY) || "null");
+  return open?.traderId === traderId && Date.now() - open.at < CHECKOUT_TTL;
+}
+
 /** Opens the native RevenueCat paywall (the "default" offering holds every plan). */
 export function launchPaywall(externalId) {
   if (!isNative) return false;
+  rememberCheckout(externalId);
   despia(`revenuecat://launchPaywall?external_id=${encodeURIComponent(externalId)}&offering=${OFFERING}`);
   return true;
 }
@@ -30,6 +46,7 @@ export const PRODUCT_IDS = {
 export function purchaseTier(externalId, tier) {
   const product = PRODUCT_IDS[tier];
   if (!isNative || !product) return false;
+  rememberCheckout(externalId);
   despia(`revenuecat://purchase?external_id=${encodeURIComponent(externalId)}&product=${product}`);
   return true;
 }
@@ -64,6 +81,7 @@ export async function syncPurchase(attempts = 1) {
 
 /** Full app restart onto the plan page, which then plays the success animation. */
 export function restartOnPlan(tier) {
+  clearCheckout();
   window.location.replace(`/subscription?purchased=${encodeURIComponent(tier)}`);
 }
 

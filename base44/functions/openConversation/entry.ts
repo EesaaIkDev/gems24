@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
-import { blockedBetween, connectionBetween, sessionTrader } from '../../shared/traders.ts';
+import { blockedBetween, connectionBetween, keepOldest, sessionTrader } from '../../shared/traders.ts';
 
 const pair = (x: string, y: string) => (x < y ? [x, y] : [y, x]);
 
@@ -47,6 +47,12 @@ export default async function (req: Request): Promise<Response> {
       unread_a: 0,
       unread_b: 0,
     });
+    const opened = await base44.asServiceRole.entities.Conversation.filter({ participant_a_id: a, participant_b_id: b });
+    const kept = keepOldest(opened, conversation);
+    if (kept.id !== conversation.id) {
+      await base44.asServiceRole.entities.Conversation.delete(conversation.id);
+      return Response.json({ conversation: kept });
+    }
     return Response.json({ conversation });
   } catch (error: any) {
     console.error('openConversation failed', error);

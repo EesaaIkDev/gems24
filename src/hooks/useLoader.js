@@ -27,5 +27,12 @@ export default function useLoader(loader, deps = []) {
     reload();
   }, [reload]);
 
+  // Failed while the connection was down: try again by itself when it's back.
+  useEffect(() => {
+    if (!error) return;
+    window.addEventListener("online", reload);
+    return () => window.removeEventListener("online", reload);
+  }, [error, reload]);
+
   return { data, error, loading, reload };
 }
