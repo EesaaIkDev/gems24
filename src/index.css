@@ -260,6 +260,19 @@
     grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--grid-min, 8.5rem)), 1fr));
   }
 
+  /* Opening screen: fills the phone, icon and text centered together. */
+  .intro-center {
+    min-height: 100vh;
+    min-height: 100dvh;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding-top: var(--safe-area-top, env(safe-area-inset-top, 0px));
+    padding-bottom: var(--safe-area-bottom, env(safe-area-inset-bottom, 0px));
+  }
+
   .app-scroll {
     @apply flex-1 overflow-y-auto overflow-x-hidden;
     overscroll-behavior-y: contain;

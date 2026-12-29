@@ -40,8 +40,7 @@ export default function Intro() {
 
   return (
     <div
-      className="relative flex h-full flex-col bg-background"
-      style={{ paddingTop: "var(--safe-top)", paddingBottom: "var(--safe-bottom)" }}>
+      className="relative h-full overflow-y-auto bg-background">
       
       {index > 0 &&
       <button
@@ -57,7 +56,7 @@ export default function Intro() {
         </button>
       }
 
-      <main className="flex flex-1 flex-col items-center justify-center px-8 text-center">
+      <main className="intro-center px-8 text-center">
         <img src={LOGO_URL} alt="Gems24" className="h-20 w-20 rounded-2xl" />
         <div key={index} className="animate-in fade-in slide-in-from-bottom-4 duration-300">
           <h1 className="mt-8 text-balance text-[1.75rem] font-bold leading-tight tracking-tight">
@@ -88,7 +87,9 @@ export default function Intro() {
         }
       </main>
 
-      <footer className="mx-auto w-full max-w-sm px-6 pb-2">
+      <footer
+        className="absolute inset-x-0 bottom-0 mx-auto w-full max-w-sm px-6 [@media(max-height:540px)]:static"
+        style={{ paddingBottom: "calc(var(--safe-bottom) + 0.5rem)" }}>
         <div className="mb-5 flex items-center justify-center gap-2">
           {SLIDES.map((_, i) =>
           <span
