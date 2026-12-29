@@ -56,7 +56,7 @@ export default function Home() {
   const feedQuery = useNetwork
     ? { ...ON_MARKET, trader_id: { $in: networkIds } }
     : { ...ON_MARKET, ...(viewer?.id ? { trader_id: { $ne: viewer.id } } : {}) };
-  const feed = usePagedListings({ query: feedQuery, sort: "-created_date", enabled: connections !== null });
+  const feed = usePagedListings({ query: feedQuery, sort: "-created_date", enabled: connections !== null, rotate: true });
   const listings = feed.items;
   const error = feed.error;
   const reload = feed.refresh;

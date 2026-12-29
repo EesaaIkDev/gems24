@@ -66,7 +66,7 @@ export default function Gemstones() {
   }, [popular]);
 
   // Waits for the default type so the first request is the one actually shown.
-  const stones = usePagedListings({ query: stoneQuery(stoneFilters), sort: "-placement", enabled: defaultsApplied });
+  const stones = usePagedListings({ query: stoneQuery(stoneFilters), sort: "-placement", enabled: defaultsApplied, rotate: true });
   const listings = stones.items;
 
   const countryNames = useMemo(() => [...new Set([...countries.map((c) => c.name), ...(listings || []).map((l) => l.trader_country), ...(traders || []).map((t) => t.country)].filter(Boolean))].sort(), [countries, listings, traders]);

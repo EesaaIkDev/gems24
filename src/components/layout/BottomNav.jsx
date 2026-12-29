@@ -30,7 +30,7 @@ export default function BottomNav({ badge = 0 }) {
   return (
     <nav aria-label="Main" className="pointer-events-none absolute inset-x-0 bottom-0 z-50"
       style={{ paddingBottom: "calc(var(--safe-bottom) + 0.5rem)", paddingLeft: "calc(var(--safe-left) + 0.75rem)", paddingRight: "calc(var(--safe-right) + 0.75rem)" }}>
-      <div data-glass-host="" className="glass-frost pointer-events-auto relative isolate mx-auto max-w-md rounded-full px-1"
+      <div data-glass-host="" className="glass-frost pointer-events-auto relative isolate mx-auto max-w-md rounded-full px-2"
         style={{ height: "calc(var(--tabbar-h) - 0.5rem)" }}>
         <GlassLayer material="tinted" tint={0.4} swell={false} />
         <div role="radiogroup" aria-label="Main sections" className="relative isolate grid h-full grid-cols-5">

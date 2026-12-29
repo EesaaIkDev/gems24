@@ -63,7 +63,7 @@ export default function AppLayout() {
 
   // Pull down at the top of any page to refetch everything on screen.
   const refreshApp = useCallback(async () => {
-    window.dispatchEvent(new Event("app:refresh"));
+    window.dispatchEvent(new CustomEvent("app:refresh", { detail: { pulled: true } }));
     await queryClientInstance.invalidateQueries();
     await new Promise((r) => setTimeout(r, 600));
   }, []);

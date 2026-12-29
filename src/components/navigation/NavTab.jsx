@@ -7,7 +7,7 @@ export default function NavTab({ to, label, icon: Icon, active, badge, onClick }
   return (
     <Link to={to} onClick={onClick} draggable={false} role="radio" aria-checked={active}
       aria-label={badge > 0 ? `${label}, ${badge} unread` : label} aria-current={active ? "page" : undefined}
-      className={`relative my-1 flex flex-col items-center justify-center gap-0.5 rounded-full ${active
+      className={`relative -mx-1 my-1 flex flex-col items-center justify-center rounded-full ${active
         ? "text-primary [[data-glass-traveling]_&]:text-muted-foreground"
         : "text-muted-foreground"}`}>
       {active && <span aria-hidden data-glass-highlight="" className="absolute inset-0 rounded-full bg-[color-mix(in_srgb,oklch(var(--primary))_22%,oklch(var(--popover)))] dark:bg-[color-mix(in_srgb,oklch(var(--primary))_32%,oklch(var(--popover)))] [[data-glass-moving]_&]:opacity-0" />}
@@ -19,7 +19,7 @@ export default function NavTab({ to, label, icon: Icon, active, badge, onClick }
           </span>
         )}
       </div>
-      <span className="relative z-20 text-[0.6875rem] font-medium leading-none">{label}</span>
+      <span className="relative z-20 text-[0.6875rem] font-medium leading-none max-[359px]:text-[0.625rem]">{label}</span>
     </Link>
   );
 }
