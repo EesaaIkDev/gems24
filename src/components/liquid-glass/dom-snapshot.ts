@@ -117,10 +117,14 @@ function isClean(source: Drawable, key = '') {
 }
 
 const waiting = new WeakMap<HTMLImageElement, Set<() => void>>()
+let misses = 0
+/** How many images have been left out of a picture because they were still loading. The same before and after a `drawDom`: that picture was whole. */
+export const drawMisses = () => misses
 
 /** True once the image can be drawn. Until then `onStale` is called when it arrives. */
 function isLoaded(image: HTMLImageElement, onStale?: () => void) {
   if (image.complete) return image.naturalWidth > 0
+  misses++
   if (!onStale) return false
   let callbacks = waiting.get(image)
   if (!callbacks) {

@@ -30,7 +30,7 @@ import Register from '@/pages/Register';
 import ForgotPassword from '@/pages/ForgotPassword';
 import ResetPassword from '@/pages/ResetPassword';
 import Welcome from '@/pages/Welcome';
-import Intro from '@/pages/Intro';
+import IntroStage from '@/components/auth/IntroStage';
 import Join from '@/pages/Join';
 import GemstoneCategory from '@/pages/GemstoneCategory';
 import About from '@/pages/About';
@@ -98,8 +98,8 @@ const AuthenticatedApp = () => {
 
   // Render the main app
   return (
-    <Routes>
-      <Route path="/intro" element={<Intro />} />
+    <IntroStage>{(location) => (
+    <Routes location={location}>
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
@@ -134,6 +134,7 @@ const AuthenticatedApp = () => {
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>
+    )}</IntroStage>
   );
 };
 

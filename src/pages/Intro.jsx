@@ -1,12 +1,10 @@
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { GlassButton } from "@/components/liquid-glass/glass-button";
 import EnterSlide from "@/components/auth/EnterSlide";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ArrowLeft } from "@/components/icons/IconMap";
 import { LOGO_URL } from "@/lib/gems";
-import { markIntroSeen } from "@/lib/firstRun";
-import { safeReturnTo } from "@/lib/authReturnTo";
 import { haptic } from "@/lib/despia";
 
 const SLIDES = [
@@ -24,8 +22,7 @@ const SLIDES = [
 }];
 
 
-export default function Intro() {
-  const navigate = useNavigate();
+export default function Intro({ stage }) {
   const [index, setIndex] = useState(0);
   const [adult, setAdult] = useState(false);
   const [opening, setOpening] = useState(false);
@@ -75,6 +72,7 @@ export default function Intro() {
               onCheckedChange={(v) => {
                 haptic("light");
                 setAdult(!!v);
+                if (v) stage.current.onPrepare();
               }}
               className="mt-0.5" />
             
@@ -85,13 +83,10 @@ export default function Intro() {
             <div className="mt-8">
               <EnterSlide
                 disabled={!adult}
+                stage={stage}
                 onStart={() => {
                   haptic("light");
                   setOpening(true);
-                }}
-                onEnter={() => {
-                  markIntroSeen(true);
-                  navigate(safeReturnTo(), { replace: true });
                 }} />
             </div>
           </div>

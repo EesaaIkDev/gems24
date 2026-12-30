@@ -46,6 +46,8 @@ export type GlassSlideToConfirmProps = {
   onConfirm: () => unknown
   /** Called when `onConfirm` throws or rejects; the thumb springs back to the start. */
   onConfirmError?: (error: unknown) => void
+  /** Called once the success has played out: the check is drawn and every spring is at rest. */
+  onSettled?: () => void
   /** Written beside the spinner while `onConfirm` runs. */
   pendingLabel?: string
   /** Written beside the check once it succeeds. */
@@ -200,6 +202,7 @@ export function GlassSlideToConfirm({
   children,
   onConfirm,
   onConfirmError,
+  onSettled,
   pendingLabel,
   successLabel,
   errorLabel,
@@ -247,8 +250,8 @@ export function GlassSlideToConfirm({
   // Only the instruction shimmers: not an error, nor the label of a disabled slide.
   const shimmers = shimmer && !failed && !disabled
   // What the gesture reads: always the latest props, without rebuilding the glass.
-  const live = useRef({ run, threshold, hint, disabled, state, fill, mirror, shimmers })
-  live.current = { run, threshold, hint, disabled, state, fill, mirror, shimmers }
+  const live = useRef({ run, threshold, hint, disabled, state, fill, mirror, shimmers, onSettled })
+  live.current = { run, threshold, hint, disabled, state, fill, mirror, shimmers, onSettled }
 
   useEffect(() => {
     alive.current = true
@@ -624,6 +627,7 @@ export function GlassSlideToConfirm({
      * browser lay the page out again on every frame of a slide. Nothing written here moves the
      * track itself (its parts are absolute and translated), so it is the box `lens` would read.
      */
+    let settled = false
     let early: DOMRect | null = null
     let active = false
     const tick = (dt: number, still: boolean) => {
@@ -722,6 +726,9 @@ export function GlassSlideToConfirm({
         const g = stepSpring(popY, 0, SPRINGS.hoverY, dt)
         marking = a || b || c || e || f || g
       }
+      const rested = confirmed && !moving && !closing && !marking
+      if (rested && !settled) live.current.onSettled?.()
+      settled = rested
       write()
       syncShimmer()
       // While the glass is clear over a shimmering label, its picture is taken on every frame: the band moves in it.

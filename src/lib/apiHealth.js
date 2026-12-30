@@ -45,12 +45,16 @@ function checkServer() {
     .catch(() => {});
 }
 
+let inFlight = 0;
+export const requestsInFlight = () => inFlight;
+
 const baseAdapter = axios.defaults.adapter;
 
 axios.defaults.adapter = async (config) => {
   if (!config.timeout && !(config.data instanceof FormData)) {
     config.timeout = (config.method || "get").toLowerCase() === "get" ? READ_TIMEOUT : WRITE_TIMEOUT;
   }
+  inFlight++;
   try {
     const response = await axios.getAdapter(baseAdapter, config)(config);
     // Hotel and airport Wi-Fi answer with their own login page instead of ours.
@@ -63,5 +67,7 @@ axios.defaults.adapter = async (config) => {
     if (error.code !== "ERR_CANCELED") record(!!error.response);
     if (error.response?.status === 401 && appParams.token) window.dispatchEvent(new Event("session:check"));
     throw error;
+  } finally {
+    inFlight--;
   }
 };
