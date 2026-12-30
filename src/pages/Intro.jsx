@@ -1,15 +1,13 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { GlassButton } from "@/components/liquid-glass/glass-button";
-import { GlassActionButton } from "@/components/liquid-glass/glass-action-button";
+import EnterSlide from "@/components/auth/EnterSlide";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ArrowLeft } from "@/components/icons/IconMap";
 import { LOGO_URL } from "@/lib/gems";
 import { markIntroSeen } from "@/lib/firstRun";
 import { safeReturnTo } from "@/lib/authReturnTo";
 import { haptic } from "@/lib/despia";
-
-const EMERALD = ["#005C3B", "#00A86B", "#5AD9A0", "#D6F5E5"];
 
 const SLIDES = [
 {
@@ -30,6 +28,7 @@ export default function Intro() {
   const navigate = useNavigate();
   const [index, setIndex] = useState(0);
   const [adult, setAdult] = useState(false);
+  const [opening, setOpening] = useState(false);
   const last = index === SLIDES.length - 1;
   const slide = SLIDES[index];
 
@@ -40,7 +39,7 @@ export default function Intro() {
 
   return (
     <div
-      className="relative h-full overflow-y-auto bg-background">
+      className={`relative h-full overflow-y-auto bg-background ${opening ? "pointer-events-none" : ""}`}>
       
       {index > 0 &&
       <button
@@ -83,6 +82,18 @@ export default function Intro() {
                 I confirm that I am 18 years of age or older and eligible to use Gems24.
               </span>
             </label>
+            <div className="mt-8">
+              <EnterSlide
+                disabled={!adult}
+                onStart={() => {
+                  haptic("light");
+                  setOpening(true);
+                }}
+                onEnter={() => {
+                  markIntroSeen(true);
+                  navigate(safeReturnTo(), { replace: true });
+                }} />
+            </div>
           </div>
         }
       </main>
@@ -99,27 +110,7 @@ export default function Intro() {
           )}
         </div>
 
-        {last ?
-        <GlassActionButton
-          size="lg"
-          material="tinted"
-          className="w-full bg-[#005C3B] text-white hover:bg-[#004a2e]"
-          pendingLabel="One moment"
-          successLabel="Welcome"
-          errorLabel="Something went wrong"
-          disabled={!adult}
-          onAction={async () => {
-            markIntroSeen(true);
-          }}
-          sweep={{
-            from: "center",
-            colors: EMERALD,
-            change: () => navigate(safeReturnTo(), { replace: true })
-          }}>
-          
-            Enter Gems24
-          </GlassActionButton> :
-
+        {!last &&
         <GlassButton
           material="tinted"
           size="lg"
