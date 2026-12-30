@@ -42,6 +42,9 @@ function entity(name: string) {
       if (sort?.startsWith('-')) found.sort((a, b) => String(b[sort.slice(1)] || '').localeCompare(String(a[sort.slice(1)] || '')));
       return limit ? found.slice(0, limit) : found;
     },
+    async count(q: Row = {}) {
+      return rows().filter((r) => matches(r, q)).length;
+    },
     async list(_sort?: string, limit = 1000, skip = 0) {
       return rows().slice(skip, skip + limit).map((r) => ({ ...r }));
     },

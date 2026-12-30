@@ -231,6 +231,20 @@ Deno.test('chat: needs an accepted connection; outsiders cannot post', async () 
   assertEquals(db.Conversation[0].unread_b, 1);
 });
 
+Deno.test('chat: a resent message is posted once, also when both arrive together', async () => {
+  reset(); seedPeople();
+  db.Connection = [{ id: 'K', requester_id: 'A', recipient_id: 'B', status: 'accepted' }];
+  db.Conversation = [{ id: 'C', participant_a_id: 'A', participant_b_id: 'B', participant_a_user_id: ALICE.id, participant_b_user_id: BOB.id, unread_b: 0 }];
+  state.user = ALICE;
+  const send = (client_key: string) => call(sendChatMessage, { conversation_id: 'C', text: 'hello', client_key });
+  const first = await send('k1');
+  assertEquals((await send('k1')).body.message.id, first.body.message.id);
+  assertEquals([db.Message.length, db.Conversation[0].unread_b], [1, 1]);
+  const [x, y] = await Promise.all([send('k2'), send('k2')]);
+  assertEquals(x.body.message.id, y.body.message.id);
+  assertEquals(db.Message.length, 2);
+});
+
 Deno.test('chat: messaging stops if the connection is removed', async () => {
   reset(); seedPeople();
   db.Conversation = [{ id: 'C', participant_a_id: 'A', participant_b_id: 'B', participant_a_user_id: ALICE.id, participant_b_user_id: BOB.id }];

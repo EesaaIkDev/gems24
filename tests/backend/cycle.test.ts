@@ -37,26 +37,26 @@ Deno.test('cycle: 30-day months — days 0–29 → 1, 30–59 → 2, 60+ → 3'
   assertEquals(cycleMonth(null), 0);
 });
 
-Deno.test('cycle: slots build up per tier — 2/4/6, 4/8/12, 6/12/18, 10/20/30', () => {
+Deno.test('cycle: slots build up per tier — 6/12/18, 12/24/36, 18/36/54, 30/60/90', () => {
   const start = Date.UTC(2026, 0, 1);
   const at = (tier: string, month: number, extra: Record<string, unknown> = {}) =>
     effectiveLimit(
       { account_type: 'trader', subscription_tier: tier, subscription_start_date: new Date(start).toISOString(), ...extra },
       start + (month - 1) * MONTH_MS + DAY
     );
-  assertEquals([1, 2, 3].map((m) => at('bronze', m)), [2, 4, 6]);
-  assertEquals([1, 2, 3].map((m) => at('silver', m)), [4, 8, 12]);
-  assertEquals([1, 2, 3].map((m) => at('gold', m)), [6, 12, 18]);
-  assertEquals([1, 2, 3].map((m) => at('platinum', m)), [10, 20, 30]);
-  assertEquals(at('gold', 1, { referral_bonus_listings: 12, loyalty_bonus_listings: 6 }), 24, 'bonuses add on top');
-  assertEquals(at('gold', 2, { pending_tier: 'bronze' }), 4, 'a scheduled downgrade already applies');
+  assertEquals([1, 2, 3].map((m) => at('bronze', m)), [6, 12, 18]);
+  assertEquals([1, 2, 3].map((m) => at('silver', m)), [12, 24, 36]);
+  assertEquals([1, 2, 3].map((m) => at('gold', m)), [18, 36, 54]);
+  assertEquals([1, 2, 3].map((m) => at('platinum', m)), [30, 60, 90]);
+  assertEquals(at('gold', 1, { referral_bonus_listings: 12, loyalty_bonus_listings: 6 }), 36, 'bonuses add on top');
+  assertEquals(at('gold', 2, { pending_tier: 'bronze' }), 12, 'a scheduled downgrade already applies');
   assertEquals(at('none', 3, { referral_bonus_listings: 5 }), 0, 'no plan, no slots');
 });
 
 Deno.test('cycle: an unrenewed cycle stops counting after the grace period', () => {
   const t = { account_type: 'trader', subscription_tier: 'gold', subscription_start_date: daysAgo(95), plan_renews_at: daysAgo(5) };
   assertEquals(effectiveLimit(t), 0);
-  assertEquals(effectiveLimit({ ...t, plan_renews_at: daysAgo(1) }), 18, 'still inside store billing retry');
+  assertEquals(effectiveLimit({ ...t, plan_renews_at: daysAgo(1) }), 54, 'still inside store billing retry');
 });
 
 Deno.test('cycle: first purchase stores tier, start date and month 1', async () => {
@@ -67,7 +67,7 @@ Deno.test('cycle: first purchase stores tier, start date and month 1', async () 
   assertEquals(trader().subscription_tier, 'gold');
   assertEquals(trader().subscription_start_date, new Date(purchased).toISOString());
   assertEquals(trader().current_cycle_month, 1);
-  assertEquals(effectiveLimit(trader()), 6);
+  assertEquals(effectiveLimit(trader()), 18);
 });
 
 Deno.test('cycle: renewal keeps the start date, stays at month 3 and adds loyalty', async () => {
@@ -78,7 +78,18 @@ Deno.test('cycle: renewal keeps the start date, stays at month 3 and adds loyalt
   assertEquals(trader().subscription_start_date, started);
   assertEquals(trader().current_cycle_month, 3);
   assertEquals(trader().loyalty_bonus_listings, 6);
-  assertEquals(effectiveLimit(trader()), 24);
+  assertEquals(effectiveLimit(trader()), 60);
+});
+
+Deno.test('cycle: the same renewal delivered twice adds loyalty once', async () => {
+  reset();
+  db.Trader = [individual({ subscription_tier: 'gold', subscription_start_date: daysAgo(90), plan_renews_at: daysAgo(0), loyalty_years: 1, loyalty_bonus_listings: 0 })];
+  const renewal = { type: 'RENEWAL', product_id: 'gems24_gold_yearly', expiration_at_ms: Date.now() + 90 * DAY };
+  await store(renewal);
+  await store(renewal);
+  assertEquals([trader().loyalty_years, trader().loyalty_bonus_listings], [2, 6]);
+  await store({ ...renewal, expiration_at_ms: Date.now() + 180 * DAY });
+  assertEquals([trader().loyalty_years, trader().loyalty_bonus_listings], [3, 12]);
 });
 
 Deno.test('cycle: a plan from before the cycle renews at month 3, not month 1', async () => {
@@ -95,7 +106,7 @@ Deno.test('cycle: mid-cycle upgrade keeps the month clock', async () => {
   await store({ type: 'RENEWAL', product_id: 'gems24_gold_yearly', expiration_at_ms: Date.now() + 50 * DAY });
   assertEquals(trader().subscription_tier, 'gold');
   assertEquals(trader().current_cycle_month, 2);
-  assertEquals(effectiveLimit(trader()), 12);
+  assertEquals(effectiveLimit(trader()), 36);
 });
 
 Deno.test('cycle: expiration resets to the free limit', async () => {
@@ -108,11 +119,11 @@ Deno.test('cycle: expiration resets to the free limit', async () => {
   assertEquals(effectiveLimit(trader()), 0);
 });
 
-Deno.test('cycle: month 1 Gold can publish 6, not a 7th', async () => {
+Deno.test('cycle: month 1 Gold can publish 18, not a 19th', async () => {
   reset();
   db.Trader = [individual({ full_name: 'Al', created_by_id: 'u1', subscription_tier: 'gold', subscription_start_date: daysAgo(3) })];
-  db.Listing = Array.from({ length: 7 }, (_, i) => ({ id: `L${i}`, trader_id: 'T1', created_by_id: 'u1', status: 'available' }));
-  await stampListing(new Request('http://x', { method: 'POST', body: JSON.stringify({ listing_id: 'L6', event_type: 'create' }) }));
-  assert(!db.Listing.some((l) => l.id === 'L6'));
-  assertEquals(db.Listing.length, 6);
+  db.Listing = Array.from({ length: 19 }, (_, i) => ({ id: `L${i}`, trader_id: 'T1', created_by_id: 'u1', status: 'available' }));
+  await stampListing(new Request('http://x', { method: 'POST', body: JSON.stringify({ listing_id: 'L18', event_type: 'create' }) }));
+  assert(!db.Listing.some((l) => l.id === 'L18'));
+  assertEquals(db.Listing.length, 18);
 });

@@ -64,7 +64,7 @@ Deno.test('start: trader gets KYC + AML, hosted link returned, no PII in the ref
   assert(request.document && request.face && request.background_checks);
   assertEquals(request.kyb, undefined);
   assertEquals(request.background_checks.process_from_document, '1');
-  assertEquals(request.background_checks.ongoing, '0', 'ongoing monitoring only when enabled');
+  assertEquals(request.background_checks.ongoing, undefined, 'ongoing monitoring only when enabled');
   assert(/^g24_[0-9a-f-]{36}$/.test(request.reference));
   assert(!JSON.stringify(request).includes(ME.email));
   assert(state.shufti.requests[0].auth.startsWith('Basic '));
